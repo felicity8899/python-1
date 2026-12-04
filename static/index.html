@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PySprint — 10-Day Python &amp; DataFrame Interview Platform</title>
+  <meta name="description" content="10天Python算法与工程面试冲刺平台 + DataFrame(Pandas)高频数据处理专项训练与实时沙盒" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body class="theme-dark">
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="sidebar-toggle" class="icon-btn mobile-only" title="Toggle problem list" aria-label="Toggle sidebar">
+        ☰
+      </button>
+      <div class="brand">
+        <span class="brand-mark">py</span>
+        <div class="brand-text">
+          <span class="brand-name">PySprint</span>
+          <span class="brand-sub">2026 Interview &amp; DataFrame Lab</span>
+        </div>
+      </div>
+      <nav class="mode-nav" role="tablist" aria-label="Workspace modes">
+        <button id="nav-sprint" class="mode-tab active" data-mode="sprint" role="tab" aria-selected="true">
+          10-Day Python Sprint <span id="badge-sprint" class="tab-count">0/40</span>
+        </button>
+        <button id="nav-dataframe" class="mode-tab" data-mode="dataframe" role="tab" aria-selected="false">
+          DataFrame Lab <span id="badge-dataframe" class="tab-count">0/22</span>
+        </button>
+        <button id="nav-cookbook" class="mode-tab" data-mode="cookbook" role="tab" aria-selected="false">
+          DataFrame 速查 &amp; 沙盒
+        </button>
+      </nav>
+    </div>
+
+    <div class="topbar-right">
+      <div class="overall-progress" title="Overall mastery progress">
+        <div class="progress-meta">
+          <span id="overall-label">0 / 62 已掌握</span>
+          <span id="overall-pct">0%</span>
+        </div>
+        <div class="progress-track">
+          <div id="overall-bar" class="progress-fill" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="timer-box">
+        <span id="timer-display" class="mono">25:00</span>
+        <button id="timer-toggle" class="btn btn-ghost btn-sm" title="Start/Pause 25-min mock interview timer">开始计时</button>
+        <button id="timer-reset" class="btn btn-ghost btn-sm" title="Reset timer">↺</button>
+      </div>
+
+      <button id="theme-toggle" class="icon-btn" title="Switch light/dark theme" aria-label="Toggle theme">☀</button>
+    </div>
+  </header>
+
+  <!-- Main Workspace for Sprint & DataFrame Lab -->
+  <main id="practice-workspace" class="workspace">
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-controls">
+        <input id="search-input" type="search" class="search-input" placeholder="搜索题目、标签、公司 (如 Apple, LRU)..." />
+        <div class="filter-row">
+          <button class="filter-chip active" data-filter="all">全部</button>
+          <button class="filter-chip" data-filter="unsolved">未完成</button>
+          <button class="filter-chip" data-filter="solved">已完成</button>
+          <button class="filter-chip" data-filter="bookmarked">收藏</button>
+        </div>
+      </div>
+      <div id="curriculum-list" class="curriculum-list"></div>
+    </aside>
+
+    <section class="split-container">
+      <!-- Problem Description Pane -->
+      <article class="pane problem-pane">
+        <div class="problem-header">
+          <div class="problem-title-row">
+            <h1 id="prob-title" class="prob-title">Loading...</h1>
+            <button id="bookmark-btn" class="icon-btn bookmark-btn" title="收藏本题">☆</button>
+          </div>
+          <div id="prob-subtitle" class="prob-subtitle"></div>
+          <div class="prob-meta-row">
+            <span id="prob-diff" class="diff-badge">Medium</span>
+            <span id="prob-source" class="meta-pill"></span>
+            <span id="prob-time" class="meta-pill"></span>
+            <span id="prob-status" class="status-pill">未通过</span>
+          </div>
+          <div id="prob-tags" class="tags-row"></div>
+        </div>
+
+        <div class="subtabs">
+          <button class="subtab active" data-subtab="desc">题目详情</button>
+          <button class="subtab" data-subtab="hints">思路提示 &amp; 复杂度</button>
+          <button class="subtab" data-subtab="solution">参考最优解</button>
+          <button class="subtab" data-subtab="notes">个人笔记</button>
+        </div>
+
+        <div class="subtab-body">
+          <div id="panel-desc" class="subpanel active">
+            <div id="day-banner" class="day-banner hidden"></div>
+            <div id="prob-desc" class="markdown-body"></div>
+            <div id="prob-examples" class="examples-section"></div>
+            <div id="prob-df-tables" class="df-preview-section"></div>
+          </div>
+
+          <div id="panel-hints" class="subpanel">
+            <div class="hints-box">
+              <h3>解题提示 (Progressive Hints)</h3>
+              <div id="prob-hints"></div>
+            </div>
+            <div class="complexity-box">
+              <h3>面试考点与复杂度</h3>
+              <div id="prob-complexity"></div>
+            </div>
+          </div>
+
+          <div id="panel-solution" class="subpanel">
+            <div class="solution-toolbar">
+              <span class="muted">建议先独立编码测试，再对比最优模板。</span>
+              <button id="copy-solution-btn" class="btn btn-secondary btn-sm">填入右侧编辑器</button>
+            </div>
+            <pre id="prob-solution-code" class="code-block mono"></pre>
+          </div>
+
+          <div id="panel-notes" class="subpanel">
+            <p class="muted small">记录本题易错边界、面试官追问或复盘要点（自动保存到本地）：</p>
+            <textarea id="note-textarea" class="note-textarea" placeholder="例如：注意 Python 中负数 // 除法向下取整，向零截断要用 int(a / b)..."></textarea>
+            <div class="note-footer">
+              <span id="note-saved-msg" class="muted small"></span>
+              <button id="save-note-btn" class="btn btn-secondary btn-sm">保存笔记</button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Code Editor & Test Runner Pane -->
+      <section class="pane editor-pane">
+        <div class="editor-toolbar">
+          <div class="editor-toolbar-left">
+            <span class="lang-pill mono">Py 3.12 · Pandas 3.1</span>
+            <span id="draft-status" class="muted small"></span>
+          </div>
+          <div class="editor-toolbar-right">
+            <button id="reset-code-btn" class="btn btn-ghost btn-sm" title="重置为初始模板">重置代码</button>
+            <button id="run-btn" class="btn btn-primary btn-sm">▶ 运行测试 (Ctrl+Enter)</button>
+          </div>
+        </div>
+
+        <div class="code-editor-wrap">
+          <div id="editor-gutter" class="editor-gutter mono" aria-hidden="true">1</div>
+          <textarea id="code-editor" class="code-editor mono" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+        </div>
+
+        <div class="console-pane">
+          <div class="console-header">
+            <span class="console-title">测试结果 &amp; 输出</span>
+            <span id="run-summary" class="run-summary">点击「运行测试」或按 Ctrl+Enter 执行全部测试用例</span>
+          </div>
+          <div id="console-output" class="console-output">
+            <div class="empty-console">等待运行...</div>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <!-- Cookbook & Sandbox Workspace -->
+  <main id="cookbook-workspace" class="workspace hidden">
+    <aside class="sidebar cookbook-sidebar">
+      <div class="sidebar-controls">
+        <div class="cookbook-heading">DataFrame 常见数据处理速查</div>
+        <p class="muted small">涵盖面试与日常数据管道 95% 的 Pandas 核心写法，点击即可加载到右侧沙盒实操。</p>
+      </div>
+      <div id="cookbook-list" class="curriculum-list"></div>
+    </aside>
+
+    <section class="split-container">
+      <article class="pane cookbook-detail-pane">
+        <div class="problem-header">
+          <h2 id="cb-title" class="prob-title">选择一个数据处理模板</h2>
+          <p id="cb-summary" class="muted"></p>
+        </div>
+        <div class="solution-toolbar">
+          <span class="muted small">完整可运行代码模板</span>
+          <div class="toolbar-actions">
+            <button id="cb-copy-btn" class="btn btn-ghost btn-sm">复制代码</button>
+            <button id="cb-load-btn" class="btn btn-primary btn-sm">加载到沙盒运行 →</button>
+          </div>
+        </div>
+        <div class="subtab-body">
+          <pre id="cb-code" class="code-block mono"></pre>
+        </div>
+      </article>
+
+      <section class="pane editor-pane">
+        <div class="editor-toolbar">
+          <div class="editor-toolbar-left">
+            <span class="lang-pill mono">Pandas / NumPy Live Sandbox</span>
+            <span class="muted small">将最终 DataFrame 赋值给 <code>result</code> 可直接渲染表格</span>
+          </div>
+          <div class="editor-toolbar-right">
+            <button id="sandbox-run-btn" class="btn btn-primary btn-sm">▶ 运行沙盒 (Ctrl+Enter)</button>
+          </div>
+        </div>
+
+        <div class="code-editor-wrap">
+          <div id="sandbox-gutter" class="editor-gutter mono" aria-hidden="true">1</div>
+          <textarea id="sandbox-editor" class="code-editor mono" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+        </div>
+
+        <div class="console-pane">
+          <div class="console-header">
+            <span class="console-title">沙盒输出 &amp; DataFrame 预览</span>
+            <span id="sandbox-summary" class="run-summary">就绪</span>
+          </div>
+          <div id="sandbox-output" class="console-output">
+            <div class="empty-console">点击「加载到沙盒运行」或在上方自由编写 Pandas 代码。</div>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
