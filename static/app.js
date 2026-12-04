@@ -23,6 +23,8 @@ const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
 async function apiFetch(path, options = {}) {
   const url = path.startsWith("/") ? path.slice(1) : path;
+  const method = (options.method || "GET").toUpperCase();
+  const fullUrl = new URL(url, window.location.href).href;
   const resp = await fetch(url, {
     credentials: "same-origin",
     ...options,
@@ -30,7 +32,11 @@ async function apiFetch(path, options = {}) {
   const text = await resp.text();
   if (!text) {
     throw new Error(
-      `HTTP ${resp.status} 空响应（无 JSON 内容）。如果你正在 GitHub Codespaces 的内置 Simple Browser 预览中运行，请点击右上角「Open in Browser」在独立浏览器标签页打开，或在 Ports 面板把 8000 端口右键 Visibility 设为 Public。`
+      `${method} ${fullUrl} -> HTTP ${resp.status} 空响应（未到达 Python 后端）。\n` +
+      `排查步骤（GitHub Codespaces 常见原因）：\n` +
+      `1. 在 VS Code 底部「Ports / 端口」面板右键 8000 端口 -> Port Visibility -> 设为 Public；\n` +
+      `2. 确保用「Open in Browser」独立浏览器标签页打开，不要用内置 Simple Browser；\n` +
+      `3. 确认 Codespace 终端里 python3 run.py 仍在运行。`
     );
   }
   let data;
@@ -39,11 +45,11 @@ async function apiFetch(path, options = {}) {
   } catch {
     const preview = text.trim().slice(0, 160);
     throw new Error(
-      `HTTP ${resp.status} 返回了非 JSON 内容（可能是 Codespaces 鉴权页或服务端异常）：${preview}`
+      `${method} ${fullUrl} -> HTTP ${resp.status} 返回了非 JSON 内容：${preview}`
     );
   }
   if (!resp.ok) {
-    throw new Error(data?.detail || `HTTP ${resp.status} 请求失败`);
+    throw new Error(data?.detail || `${method} ${fullUrl} -> HTTP ${resp.status} 请求失败`);
   }
   return data;
 }
