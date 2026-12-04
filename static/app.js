@@ -21,6 +21,33 @@ const state = {
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
+async function apiFetch(path, options = {}) {
+  const url = path.startsWith("/") ? path.slice(1) : path;
+  const resp = await fetch(url, {
+    credentials: "same-origin",
+    ...options,
+  });
+  const text = await resp.text();
+  if (!text) {
+    throw new Error(
+      `HTTP ${resp.status} 空响应（无 JSON 内容）。如果你正在 GitHub Codespaces 的内置 Simple Browser 预览中运行，请点击右上角「Open in Browser」在独立浏览器标签页打开，或在 Ports 面板把 8000 端口右键 Visibility 设为 Public。`
+    );
+  }
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    const preview = text.trim().slice(0, 160);
+    throw new Error(
+      `HTTP ${resp.status} 返回了非 JSON 内容（可能是 Codespaces 鉴权页或服务端异常）：${preview}`
+    );
+  }
+  if (!resp.ok) {
+    throw new Error(data?.detail || `HTTP ${resp.status} 请求失败`);
+  }
+  return data;
+}
+
 function escapeHtml(str) {
   return String(str ?? "")
     .replace(/&/g, "&amp;")
@@ -379,12 +406,11 @@ async function runCurrentProblem() {
   $("#run-summary").className = "run-summary";
 
   try {
-    const resp = await fetch("/api/run", {
+    const data = await apiFetch("/api/run", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ problem_id: state.activeProblemId, code, save_progress_flag: true }),
     });
-    const data = await resp.json();
     if (data.progress) {
       state.progress = data.progress;
       updateProgressUI();
@@ -532,12 +558,11 @@ async function runSandbox() {
   $("#sandbox-summary").className = "run-summary";
 
   try {
-    const resp = await fetch("/api/sandbox", {
+    const data = await apiFetch("/api/sandbox", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ code }),
     });
-    const data = await resp.json();
     let html = "";
     if (!data.ok) {
       $("#sandbox-summary").textContent = `错误 (${data.elapsed_ms} ms)`;
@@ -630,8 +655,14 @@ function toggleTimer() {
 
 /* ==================== INIT ==================== */
 async function init() {
-  const resp = await fetch("/api/curriculum");
-  const data = await resp.json();
+  let data;
+  try {
+    data = await apiFetch("/api/curriculum");
+  } catch (err) {
+    $("#prob-title").textContent = "无法加载题库";
+    $("#prob-desc").innerHTML = `<div class="error-box">${escapeHtml(err.message)}</div>`;
+    return;
+  }
   state.days = data.days || [];
   state.dfCategories = data.df_categories || [];
   state.problems = data.problems || [];
@@ -678,13 +709,17 @@ async function init() {
       state.draftTimer = setTimeout(async () => {
         if (!state.activeProblemId) return;
         const code = $("#code-editor").value;
-        await fetch("/api/draft", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ problem_id: state.activeProblemId, code }),
-        });
-        state.progress.drafts[state.activeProblemId] = code;
-        $("#draft-status").textContent = "草稿已自动保存";
+        try {
+          await apiFetch("/api/draft", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ problem_id: state.activeProblemId, code }),
+          });
+          state.progress.drafts[state.activeProblemId] = code;
+          $("#draft-status").textContent = "草稿已自动保存";
+        } catch {
+          $("#draft-status").textContent = "草稿未同步";
+        }
       }, 600);
     }
   );
@@ -711,28 +746,37 @@ async function init() {
 
   $("#bookmark-btn").addEventListener("click", async () => {
     if (!state.activeProblemId) return;
-    const res = await fetch("/api/bookmark", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ problem_id: state.activeProblemId }),
-    }).then((r) => r.json());
-    state.progress = res.progress;
-    const bm = (state.progress.bookmarks || []).includes(state.activeProblemId);
-    $("#bookmark-btn").textContent = bm ? "★" : "☆";
-    $("#bookmark-btn").classList.toggle("bookmarked", bm);
-    renderSidebar();
+    try {
+      const res = await apiFetch("/api/bookmark", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ problem_id: state.activeProblemId }),
+      });
+      state.progress = res.progress;
+      const bm = (state.progress.bookmarks || []).includes(state.activeProblemId);
+      $("#bookmark-btn").textContent = bm ? "★" : "☆";
+      $("#bookmark-btn").classList.toggle("bookmarked", bm);
+      renderSidebar();
+    } catch (err) {
+      $("#run-summary").textContent = err.message;
+      $("#run-summary").className = "run-summary fail";
+    }
   });
 
   $("#save-note-btn").addEventListener("click", async () => {
     if (!state.activeProblemId) return;
     const note = $("#note-textarea").value;
-    const res = await fetch("/api/note", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ problem_id: state.activeProblemId, note }),
-    }).then((r) => r.json());
-    state.progress = res.progress;
-    $("#note-saved-msg").textContent = "笔记已保存 ✓";
+    try {
+      const res = await apiFetch("/api/note", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ problem_id: state.activeProblemId, note }),
+      });
+      state.progress = res.progress;
+      $("#note-saved-msg").textContent = "笔记已保存 ✓";
+    } catch (err) {
+      $("#note-saved-msg").textContent = `保存失败: ${err.message}`;
+    }
   });
 
   // Cookbook buttons

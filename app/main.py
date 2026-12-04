@@ -1,3 +1,4 @@
+import math
 import os
 from typing import Any, Dict, List, Optional
 import pandas as pd
@@ -35,16 +36,22 @@ def _df_preview(df: Any, max_rows: int = 12) -> Optional[Dict[str, Any]]:
     for _, row in sub.iterrows():
         r = []
         for item in row.tolist():
-            if item is None or (isinstance(item, float) and np.isnan(item)):
+            if item is None:
                 r.append(None)
+            elif isinstance(item, (float, np.floating)):
+                fval = float(item)
+                if math.isnan(fval):
+                    r.append(None)
+                elif math.isinf(fval):
+                    r.append(str(fval))
+                else:
+                    r.append(round(fval, 4))
             elif pd.isna(item) is True:
                 r.append(None)
             elif hasattr(item, "isoformat"):
                 r.append(item.isoformat()[:19].replace("T", " "))
             elif isinstance(item, np.integer):
                 r.append(int(item))
-            elif isinstance(item, np.floating):
-                r.append(round(float(item), 4))
             elif isinstance(item, np.bool_):
                 r.append(bool(item))
             else:
@@ -116,6 +123,11 @@ class NoteRequest(BaseModel):
 @app.get("/")
 def serve_index():
     return FileResponse(os.path.join(STATIC_DIR, "index.html"))
+
+
+@app.get("/api/health")
+def health_check():
+    return {"status": "ok", "problems": len(ALL_PROBLEMS)}
 
 
 @app.get("/api/curriculum")
