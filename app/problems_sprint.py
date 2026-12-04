@@ -71,6 +71,20 @@ DAYS_META: List[Dict[str, Any]] = [
         "focus": "Prefix Trie search, Product Except Self, debugging subtle Python pitfalls (mutable defaults, shallow copy, off-by-one).",
         "trend_note": "Microsoft/Startups 2026 新增 Code Review & Debugging 环节！检验 10 天全部掌握程度。",
     },
+    {
+        "day": 11,
+        "title": "Classic Interview Warm-Ups",
+        "title_zh": "Day 11 · 经典热身题：面试必背 Easy 模板",
+        "focus": "One-pass min-price scan, 1D DP Fibonacci, Counter anagram check, Floyd cycle detection, tree recursion (depth & invert).",
+        "trend_note": "LeetCode Top 100 必背：Best Time to Buy and Sell Stock、Climbing Stairs、Invert Tree 是面试官最爱用的开场题。",
+    },
+    {
+        "day": 12,
+        "title": "Classic Medium Core",
+        "title_zh": "Day 12 · 经典中档核心：Medium 必练六题",
+        "focus": "Dummy-node linked-list math, expand-around-center palindromes, two-pointer/monotonic-stack water trapping, DP word break, multi-source BFS, greedy reach.",
+        "trend_note": "Trapping Rain Water、Word Break、Rotting Oranges 是 Meta/Google/Amazon 2026 高频 Medium，覆盖链表、字符串、DP 与 BFS 四大类。",
+    },
 ]
 
 SPRINT_PROBLEMS: List[Dict[str, Any]] = [
@@ -2369,6 +2383,714 @@ SPRINT_PROBLEMS: List[Dict[str, Any]] = [
             {"kind": "function", "fn_name": "subarray_sum", "args": [[1, 1, 1], 2], "expected": 2},
             {"kind": "function", "fn_name": "subarray_sum", "args": [[1, 2, 3], 3], "expected": 2},
             {"kind": "function", "fn_name": "subarray_sum", "args": [[1, -1, 0], 0], "expected": 3},
+        ],
+    },
+    # ==================== DAY 11 ====================
+    {
+        "id": "d11-max-profit",
+        "track": "sprint",
+        "day": 11,
+        "order": 1,
+        "category": "Arrays & Greedy",
+        "title": "Best Time to Buy and Sell Stock",
+        "title_zh": "买卖股票的最佳时机",
+        "difficulty": "Easy",
+        "source": "LeetCode #121 • Top 100 必背",
+        "tags": ["Array", "Greedy", "One Pass"],
+        "estimated_mins": 10,
+        "description": (
+            "给定一个数组 `prices`，它的第 `i` 个元素 `prices[i]` 表示一支给定股票第 `i` 天的价格。你只能选择某一天买入，并在未来的某一天卖出，设计一个算法来计算你所能获取的最大利润。返回你可以从这笔交易中获取的最大利润。如果你不能获取任何利润，返回 `0`。\n\n"
+            "You are given an array `prices` where `prices[i]` is the price of a given stock on the `i`th day. You want to maximize your profit by choosing a single day to buy one stock and a different day in the future to sell it. Return the maximum profit you can achieve. If no profit is possible, return 0."
+        ),
+        "examples": [
+            {"input": "prices = [7, 1, 5, 3, 6, 4]", "output": "5", "explanation": "第 2 天买入（价格 1），第 5 天卖出（价格 6），利润 6 - 1 = 5"},
+            {"input": "prices = [7, 6, 4, 3, 1]", "output": "0", "explanation": "价格一路下跌，不交易利润为 0"},
+        ],
+        "hints": [
+            "维护到目前为止的最低买入价 `min_price`，每天用 `price - min_price` 更新最大利润。",
+            "一次遍历即可：先算今天卖出的利润，再更新最低价——顺序不能反。",
+        ],
+        "starter_code": (
+            "def max_profit(prices: list[int]) -> int:\n"
+            "    # Write your solution here\n"
+            "    pass\n"
+        ),
+        "solution_code": (
+            "def max_profit(prices: list[int]) -> int:\n"
+            "    min_price = float('inf')\n"
+            "    best = 0\n"
+            "    for price in prices:\n"
+            "        best = max(best, price - min_price)\n"
+            "        min_price = min(min_price, price)\n"
+            "    return best\n"
+        ),
+        "complexity": {"time": "O(n)", "space": "O(1)", "notes": "经典一遍扫描：最低价 + 最大利润两个变量。Follow-up（多次交易）见 LeetCode #122。"},
+        "test_cases": [
+            {"kind": "function", "fn_name": "max_profit", "args": [[7, 1, 5, 3, 6, 4]], "expected": 5},
+            {"kind": "function", "fn_name": "max_profit", "args": [[7, 6, 4, 3, 1]], "expected": 0},
+            {"kind": "function", "fn_name": "max_profit", "args": [[2, 4, 1]], "expected": 2},
+            {"kind": "function", "fn_name": "max_profit", "args": [[1]], "expected": 0},
+        ],
+    },
+    {
+        "id": "d11-climb-stairs",
+        "track": "sprint",
+        "day": 11,
+        "order": 2,
+        "category": "Dynamic Programming",
+        "title": "Climbing Stairs",
+        "title_zh": "爬楼梯",
+        "difficulty": "Easy",
+        "source": "LeetCode #70 • DP 入门必会",
+        "tags": ["DP", "Fibonacci"],
+        "estimated_mins": 8,
+        "description": (
+            "假设你正在爬楼梯。需要 `n` 阶你才能到达楼顶。每次你可以爬 `1` 或 `2` 个台阶。你有多少种不同的方法可以爬到楼顶？\n\n"
+            "You are climbing a staircase. It takes `n` steps to reach the top. Each time you can either climb 1 or 2 steps. In how many distinct ways can you climb to the top?"
+        ),
+        "examples": [
+            {"input": "n = 2", "output": "2", "explanation": "1 + 1 或 2"},
+            {"input": "n = 3", "output": "3", "explanation": "1 + 1 + 1、1 + 2、2 + 1"},
+        ],
+        "hints": [
+            "到达第 n 阶的方法数 = 到达第 n-1 阶的方法数 + 到达第 n-2 阶的方法数——这就是斐波那契数列。",
+            "只需两个变量滚动更新，不需要数组：`a, b = b, a + b`。",
+        ],
+        "starter_code": (
+            "def climb_stairs(n: int) -> int:\n"
+            "    # Write your solution here\n"
+            "    pass\n"
+        ),
+        "solution_code": (
+            "def climb_stairs(n: int) -> int:\n"
+            "    a, b = 1, 1\n"
+            "    for _ in range(n - 1):\n"
+            "        a, b = b, a + b\n"
+            "    return b\n"
+        ),
+        "complexity": {"time": "O(n)", "space": "O(1)", "notes": "递归 + 记忆化也可以，但滚动变量是面试最简洁写法；n=30 时答案 1346269。"},
+        "test_cases": [
+            {"kind": "function", "fn_name": "climb_stairs", "args": [2], "expected": 2},
+            {"kind": "function", "fn_name": "climb_stairs", "args": [3], "expected": 3},
+            {"kind": "function", "fn_name": "climb_stairs", "args": [5], "expected": 8},
+            {"kind": "function", "fn_name": "climb_stairs", "args": [1], "expected": 1},
+            {"kind": "function", "fn_name": "climb_stairs", "args": [30], "expected": 1346269},
+        ],
+    },
+    {
+        "id": "d11-valid-anagram",
+        "track": "sprint",
+        "day": 11,
+        "order": 3,
+        "category": "Arrays & Hashing",
+        "title": "Valid Anagram",
+        "title_zh": "有效的字母异位词",
+        "difficulty": "Easy",
+        "source": "LeetCode #242 • Hash 入门",
+        "tags": ["Hash Map", "String", "Counter"],
+        "estimated_mins": 8,
+        "description": (
+            "给定两个字符串 `s` 和 `t`，编写一个函数来判断 `t` 是否是 `s` 的字母异位词：两个字符串包含相同的字母、且每个字母出现次数相同。\n\n"
+            "Given two strings `s` and `t`, return `True` if `t` is an anagram of `s`, and `False` otherwise."
+        ),
+        "examples": [
+            {"input": 's = "anagram", t = "nagaram"', "output": "true"},
+            {"input": 's = "rat", t = "car"', "output": "false"},
+        ],
+        "hints": [
+            "先比较长度：长度不同直接返回 False。",
+            "`collections.Counter(s) == Counter(t)` 一行搞定；进阶：只用一个 Counter，遍历 t 做减法，出现负数即返回 False。",
+        ],
+        "starter_code": (
+            "from collections import Counter\n\n"
+            "def is_anagram(s: str, t: str) -> bool:\n"
+            "    # Write your solution here\n"
+            "    pass\n"
+        ),
+        "solution_code": (
+            "from collections import Counter\n\n"
+            "def is_anagram(s: str, t: str) -> bool:\n"
+            "    if len(s) != len(t):\n"
+            "        return False\n"
+            "    return Counter(s) == Counter(t)\n"
+        ),
+        "complexity": {"time": "O(n)", "space": "O(1)", "notes": "字母表只有 26 个小写字母时空间可视为 O(1)；follow-up：进阶要求只用 O(1) 额外空间可用 26 位计数数组。"},
+        "test_cases": [
+            {"kind": "function", "fn_name": "is_anagram", "args": ["anagram", "nagaram"], "expected": True},
+            {"kind": "function", "fn_name": "is_anagram", "args": ["rat", "car"], "expected": False},
+            {"kind": "function", "fn_name": "is_anagram", "args": ["a", "ab"], "expected": False},
+            {"kind": "function", "fn_name": "is_anagram", "args": ["", ""], "expected": True},
+        ],
+    },
+    {
+        "id": "d11-linked-list-cycle",
+        "track": "sprint",
+        "day": 11,
+        "order": 4,
+        "category": "Linked Lists & OOP Design",
+        "title": "Linked List Cycle",
+        "title_zh": "环形链表",
+        "difficulty": "Easy",
+        "source": "LeetCode #141 • 快慢指针经典",
+        "tags": ["Linked List", "Two Pointers", "Floyd"],
+        "estimated_mins": 10,
+        "description": (
+            "给你一个链表的头节点 `head`，判断链表中是否有环。如果链表中有某个节点，可以通过连续跟踪 `next` 指针再次到达，则链表中存在环。节点类 `ListNode(val=0, next=None)` 已预置。\n\n"
+            "Given `head`, the head of a linked list, determine if the linked list has a cycle in it."
+        ),
+        "examples": [
+            {"input": "head = [3, 2, 0, -4], pos = 1", "output": "true", "explanation": "尾节点 -4 连回下标 1 的节点 2，形成环"},
+            {"input": "head = [1], pos = -1", "output": "false", "explanation": "没有环"},
+        ],
+        "hints": [
+            "用快慢指针（Floyd 判圈）：slow 每次走 1 步，fast 每次走 2 步；如果有环，两者终会相遇。",
+            "注意边界：空链表或只有一个节点且无自环时返回 False；快指针每步都要检查 `fast and fast.next`。",
+        ],
+        "starter_code": (
+            "def has_cycle(head: ListNode | None) -> bool:\n"
+            "    # ListNode is already available\n"
+            "    pass\n"
+        ),
+        "solution_code": (
+            "def has_cycle(head: ListNode | None) -> bool:\n"
+            "    slow = fast = head\n"
+            "    while fast and fast.next:\n"
+            "        slow = slow.next\n"
+            "        fast = fast.next.next\n"
+            "        if slow is fast:\n"
+            "            return True\n"
+            "    return False\n"
+        ),
+        "complexity": {"time": "O(n)", "space": "O(1)", "notes": "Follow-up：用 `id()` 集合判环需要 O(n) 空间；Floyd 只需 O(1)。进阶 #142 可进一步求环的入口。"},
+        "test_cases": [
+            {
+                "kind": "custom",
+                "input_text": "head = [3, 2, 0, -4], pos = 1 (tail links back to node 2)",
+                "expected_text": "True",
+                "test_code": (
+                    "head = build_linked_list([3, 2, 0, -4])\n"
+                    "tail = head\n"
+                    "while tail.next:\n"
+                    "    tail = tail.next\n"
+                    "tail.next = head.next\n"
+                    "res = has_cycle(head)\n"
+                    "passed = res is True\n"
+                    "actual_str = repr(res)\n"
+                    "expected_str = 'True'\n"
+                ),
+            },
+            {
+                "kind": "custom",
+                "input_text": "head = [1, 2], pos = 0 (tail links back to head)",
+                "expected_text": "True",
+                "test_code": (
+                    "head = build_linked_list([1, 2])\n"
+                    "tail = head\n"
+                    "while tail.next:\n"
+                    "    tail = tail.next\n"
+                    "tail.next = head\n"
+                    "res = has_cycle(head)\n"
+                    "passed = res is True\n"
+                    "actual_str = repr(res)\n"
+                    "expected_str = 'True'\n"
+                ),
+            },
+            {
+                "kind": "custom",
+                "input_text": "head = [1], pos = -1 (no cycle)",
+                "expected_text": "False",
+                "test_code": (
+                    "head = build_linked_list([1])\n"
+                    "res = has_cycle(head)\n"
+                    "passed = res is False\n"
+                    "actual_str = repr(res)\n"
+                    "expected_str = 'False'\n"
+                ),
+            },
+            {
+                "kind": "custom",
+                "input_text": "head = [] (empty list)",
+                "expected_text": "False",
+                "test_code": (
+                    "head = build_linked_list([])\n"
+                    "res = has_cycle(head)\n"
+                    "passed = res is False\n"
+                    "actual_str = repr(res)\n"
+                    "expected_str = 'False'\n"
+                ),
+            },
+        ],
+    },
+    {
+        "id": "d11-max-depth",
+        "track": "sprint",
+        "day": 11,
+        "order": 5,
+        "category": "Trees & Recursion",
+        "title": "Maximum Depth of Binary Tree",
+        "title_zh": "二叉树的最大深度",
+        "difficulty": "Easy",
+        "source": "LeetCode #104 • 递归入门",
+        "tags": ["Tree", "DFS", "Recursion"],
+        "estimated_mins": 8,
+        "description": (
+            "给定一个二叉树 `root`，返回其最大深度。二叉树的最大深度是指从根节点到最远叶子节点的最长路径上的节点数。`TreeNode(val=0, left=None, right=None)` 已预置。\n\n"
+            "Given the `root` of a binary tree, return its maximum depth — the number of nodes along the longest path from the root node down to the farthest leaf node."
+        ),
+        "examples": [
+            {"input": "root = [3, 9, 20, null, null, 15, 7]", "output": "3"},
+            {"input": "root = [1, null, 2]", "output": "2"},
+        ],
+        "hints": [
+            "递归定义：空树深度 0，否则深度 = 1 + max(左子树深度, 右子树深度)。",
+            "也可以用 BFS 按层计数，每处理完一层深度 +1。",
+        ],
+        "starter_code": (
+            "def max_depth(root: TreeNode | None) -> int:\n"
+            "    # TreeNode is already available\n"
+            "    pass\n"
+        ),
+        "solution_code": (
+            "def max_depth(root: TreeNode | None) -> int:\n"
+            "    if not root:\n"
+            "        return 0\n"
+            "    return 1 + max(max_depth(root.left), max_depth(root.right))\n"
+        ),
+        "complexity": {"time": "O(n)", "space": "O(h)", "notes": "h 为树高；退化成链表时递归栈 O(n)。面试常追问：最小深度（#111）为什么不能直接套用这个写法。"},
+        "test_cases": [
+            {"kind": "tree", "fn_name": "max_depth", "args": [[3, 9, 20, None, None, 15, 7]], "expected": 3},
+            {"kind": "tree", "fn_name": "max_depth", "args": [[1, None, 2]], "expected": 2},
+            {"kind": "tree", "fn_name": "max_depth", "args": [[1]], "expected": 1},
+            {"kind": "tree", "fn_name": "max_depth", "args": [[]], "expected": 0},
+        ],
+    },
+    {
+        "id": "d11-invert-tree",
+        "track": "sprint",
+        "day": 11,
+        "order": 6,
+        "category": "Trees & Recursion",
+        "title": "Invert Binary Tree",
+        "title_zh": "翻转二叉树",
+        "difficulty": "Easy",
+        "source": "LeetCode #226 • Google 经典梗题",
+        "tags": ["Tree", "DFS", "Recursion"],
+        "estimated_mins": 8,
+        "description": (
+            "给你一棵二叉树的根节点 `root`，翻转这棵二叉树，并返回其根节点：即交换每一个节点的左右子树。`TreeNode(val=0, left=None, right=None)` 已预置。\n\n"
+            "Given the `root` of a binary tree, invert the tree, and return its root — swap every node's left and right subtrees."
+        ),
+        "examples": [
+            {"input": "root = [4, 2, 7, 1, 3, 6, 9]", "output": "[4, 7, 2, 9, 6, 3, 1]"},
+            {"input": "root = [2, 1, 3]", "output": "[2, 3, 1]"},
+        ],
+        "hints": [
+            "递归：先翻转左右子树，再交换 `root.left` 和 `root.right`（一行：`root.left, root.right = invert_tree(root.right), invert_tree(root.left)`）。",
+            "也可以用栈/队列做迭代翻转，逐个节点交换左右孩子。",
+        ],
+        "starter_code": (
+            "def invert_tree(root: TreeNode | None) -> TreeNode | None:\n"
+            "    # TreeNode is already available\n"
+            "    pass\n"
+        ),
+        "solution_code": (
+            "def invert_tree(root: TreeNode | None) -> TreeNode | None:\n"
+            "    if not root:\n"
+            "        return None\n"
+            "    root.left, root.right = invert_tree(root.right), invert_tree(root.left)\n"
+            "    return root\n"
+        ),
+        "complexity": {"time": "O(n)", "space": "O(h)", "notes": "注意 Python 多重赋值的求值顺序：右边先整体求值再赋值，所以一行写法是安全的。"},
+        "test_cases": [
+            {"kind": "tree", "fn_name": "invert_tree", "args": [[4, 2, 7, 1, 3, 6, 9]], "expected": [4, 7, 2, 9, 6, 3, 1]},
+            {"kind": "tree", "fn_name": "invert_tree", "args": [[2, 1, 3]], "expected": [2, 3, 1]},
+            {"kind": "tree", "fn_name": "invert_tree", "args": [[]], "expected": [], "expected_is_tree": True},
+        ],
+    },
+    # ==================== DAY 12 ====================
+    {
+        "id": "d12-add-two-numbers",
+        "track": "sprint",
+        "day": 12,
+        "order": 1,
+        "category": "Linked Lists & OOP Design",
+        "title": "Add Two Numbers",
+        "title_zh": "两数相加",
+        "difficulty": "Medium",
+        "source": "LeetCode #2 • 链表数学必会",
+        "tags": ["Linked List", "Math", "Dummy Node"],
+        "estimated_mins": 15,
+        "description": (
+            "给你两个 **非空** 的链表，表示两个非负的整数。它们每位数字都是按照 **逆序** 的方式存储的，并且每个节点只能存储 **一位** 数字。请你将两个数相加，并以相同形式返回一个表示和的链表。节点类 `ListNode(val=0, next=None)` 已预置。\n\n"
+            "You are given two non-empty linked lists representing two non-negative integers. The digits are stored in reverse order, and each of their nodes contains a single digit. Add the two numbers and return the sum as a linked list."
+        ),
+        "examples": [
+            {"input": "l1 = [2, 4, 3], l2 = [5, 6, 4]", "output": "[7, 0, 8]", "explanation": "342 + 465 = 807"},
+            {"input": "l1 = [9, 9, 9, 9, 9, 9, 9], l2 = [9, 9, 9, 9]", "output": "[8, 9, 9, 9, 0, 0, 0, 1]"},
+        ],
+        "hints": [
+            "用哑节点 `dummy` + 进位 `carry`：每步 `total = (l1.val or 0) + (l2.val or 0) + carry`，新节点值为 `total % 10`，进位 `total // 10`。",
+            "循环条件是 `l1 or l2 or carry`——最后一位进位别漏掉。",
+        ],
+        "starter_code": (
+            "def add_two_numbers(l1: ListNode | None, l2: ListNode | None) -> ListNode | None:\n"
+            "    # ListNode is already available\n"
+            "    pass\n"
+        ),
+        "solution_code": (
+            "def add_two_numbers(l1: ListNode | None, l2: ListNode | None) -> ListNode | None:\n"
+            "    dummy = ListNode(0)\n"
+            "    cur = dummy\n"
+            "    carry = 0\n"
+            "    while l1 or l2 or carry:\n"
+            "        v1 = l1.val if l1 else 0\n"
+            "        v2 = l2.val if l2 else 0\n"
+            "        total = v1 + v2 + carry\n"
+            "        carry = total // 10\n"
+            "        cur.next = ListNode(total % 10)\n"
+            "        cur = cur.next\n"
+            "        if l1:\n"
+            "            l1 = l1.next\n"
+            "        if l2:\n"
+            "            l2 = l2.next\n"
+            "    return dummy.next\n"
+        ),
+        "complexity": {"time": "O(max(n, m))", "space": "O(max(n, m))", "notes": "结果链表长度最多比长的输入多 1 位（最后的进位）。"},
+        "test_cases": [
+            {"kind": "linked_list", "fn_name": "add_two_numbers", "args": [[2, 4, 3], [5, 6, 4]], "expected": [7, 0, 8]},
+            {"kind": "linked_list", "fn_name": "add_two_numbers", "args": [[0], [0]], "expected": [0]},
+            {"kind": "linked_list", "fn_name": "add_two_numbers", "args": [[9, 9, 9, 9, 9, 9, 9], [9, 9, 9, 9]], "expected": [8, 9, 9, 9, 0, 0, 0, 1]},
+        ],
+    },
+    {
+        "id": "d12-longest-palindrome",
+        "track": "sprint",
+        "day": 12,
+        "order": 2,
+        "category": "Strings & DP",
+        "title": "Longest Palindromic Substring",
+        "title_zh": "最长回文子串",
+        "difficulty": "Medium",
+        "source": "LeetCode #5 • 中心扩展必会",
+        "tags": ["String", "Two Pointers", "DP"],
+        "estimated_mins": 18,
+        "description": (
+            "给你一个字符串 `s`，找到 `s` 中最长的回文子串。如果有多个答案，返回任意一个。\n\n"
+            "Given a string `s`, return the longest palindromic substring in `s`. Any one longest answer is accepted."
+        ),
+        "examples": [
+            {"input": 's = "babad"', "output": '"bab" 或 "aba"', "explanation": "两个答案都对，任选其一"},
+            {"input": 's = "cbbd"', "output": '"bb"'},
+        ],
+        "hints": [
+            "中心扩展：每个位置 i 都当作回文中心，向两边扩展——奇数长度以 i 为中心，偶数长度以 i、i+1 为中心。",
+            "记录最长回文的起止下标即可，不需要真的切片比较；总共 2n-1 个中心。",
+        ],
+        "starter_code": (
+            "def longest_palindrome(s: str) -> str:\n"
+            "    # Write your solution here\n"
+            "    pass\n"
+        ),
+        "solution_code": (
+            "def longest_palindrome(s: str) -> str:\n"
+            "    n = len(s)\n"
+            "    if n < 2:\n"
+            "        return s\n"
+            "    start = end = 0\n"
+            "    def expand(left: int, right: int) -> tuple[int, int]:\n"
+            "        while left >= 0 and right < n and s[left] == s[right]:\n"
+            "            left -= 1\n"
+            "            right += 1\n"
+            "        return left + 1, right - 1\n"
+            "    for i in range(n):\n"
+            "        for l, r in (expand(i, i), expand(i, i + 1)):\n"
+            "            if r - l > end - start:\n"
+            "                start, end = l, r\n"
+            "    return s[start:end + 1]\n"
+        ),
+        "complexity": {"time": "O(n²)", "space": "O(1)", "notes": "Manacher 算法可做到 O(n)，面试一般不要求；能讲清中心扩展已足够。"},
+        "test_cases": [
+            {
+                "kind": "custom",
+                "input_text": 's = "babad"',
+                "expected_text": "a palindrome of length 3, e.g. 'bab' or 'aba'",
+                "test_code": (
+                    "s = \"babad\"\n"
+                    "res = longest_palindrome(s)\n"
+                    "passed = isinstance(res, str) and res == res[::-1] and res in s and len(res) == 3\n"
+                    "actual_str = repr(res)\n"
+                    "expected_str = \"palindrome of length 3 ('bab' or 'aba')\"\n"
+                ),
+            },
+            {
+                "kind": "custom",
+                "input_text": 's = "cbbd"',
+                "expected_text": '"bb"',
+                "test_code": (
+                    "s = \"cbbd\"\n"
+                    "res = longest_palindrome(s)\n"
+                    "passed = isinstance(res, str) and res == res[::-1] and res in s and len(res) == 2\n"
+                    "actual_str = repr(res)\n"
+                    "expected_str = \"palindrome of length 2 ('bb')\"\n"
+                ),
+            },
+            {
+                "kind": "custom",
+                "input_text": 's = "a"',
+                "expected_text": '"a"',
+                "test_code": (
+                    "s = \"a\"\n"
+                    "res = longest_palindrome(s)\n"
+                    "passed = res == \"a\"\n"
+                    "actual_str = repr(res)\n"
+                    "expected_str = \"'a'\"\n"
+                ),
+            },
+            {
+                "kind": "custom",
+                "input_text": 's = "racecar"',
+                "expected_text": '"racecar"',
+                "test_code": (
+                    "s = \"racecar\"\n"
+                    "res = longest_palindrome(s)\n"
+                    "passed = res == \"racecar\"\n"
+                    "actual_str = repr(res)\n"
+                    "expected_str = \"'racecar'\"\n"
+                ),
+            },
+            {
+                "kind": "custom",
+                "input_text": 's = "abacdfgdcaba"',
+                "expected_text": "a palindrome of length 3, e.g. 'aba'",
+                "test_code": (
+                    "s = \"abacdfgdcaba\"\n"
+                    "res = longest_palindrome(s)\n"
+                    "passed = isinstance(res, str) and res == res[::-1] and res in s and len(res) == 3\n"
+                    "actual_str = repr(res)\n"
+                    "expected_str = \"palindrome of length 3 ('aba')\"\n"
+                ),
+            },
+        ],
+    },
+    {
+        "id": "d12-trap-rain-water",
+        "track": "sprint",
+        "day": 12,
+        "order": 3,
+        "category": "Two Pointers & Stack",
+        "title": "Trapping Rain Water",
+        "title_zh": "接雨水",
+        "difficulty": "Hard",
+        "source": "LeetCode #42 • 双指针必会 Hard",
+        "tags": ["Two Pointers", "Stack", "Array"],
+        "estimated_mins": 20,
+        "description": (
+            "给定 `n` 个非负整数表示每个宽度为 `1` 的柱子的高度图，计算按此排列的柱子，下雨之后能接多少雨水。\n\n"
+            "Given `n` non-negative integers representing an elevation map where the width of each bar is 1, compute how much water it can trap after raining."
+        ),
+        "examples": [
+            {"input": "height = [0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1]", "output": "6"},
+            {"input": "height = [4, 2, 0, 3, 2, 5]", "output": "9"},
+        ],
+        "hints": [
+            "每个位置能接的水 = min(左边最高, 右边最高) - 当前高度（负数按 0 算）。",
+            "双指针 O(1) 空间：left_max 与 right_max 哪边小就处理哪边，因为水位由较矮的一边决定。",
+        ],
+        "starter_code": (
+            "def trap(height: list[int]) -> int:\n"
+            "    # Write your solution here\n"
+            "    pass\n"
+        ),
+        "solution_code": (
+            "def trap(height: list[int]) -> int:\n"
+            "    left, right = 0, len(height) - 1\n"
+            "    left_max = right_max = 0\n"
+            "    ans = 0\n"
+            "    while left <= right:\n"
+            "        if height[left] <= height[right]:\n"
+            "            if height[left] >= left_max:\n"
+            "                left_max = height[left]\n"
+            "            else:\n"
+            "                ans += left_max - height[left]\n"
+            "            left += 1\n"
+            "        else:\n"
+            "            if height[right] >= right_max:\n"
+            "                right_max = height[right]\n"
+            "            else:\n"
+            "                ans += right_max - height[right]\n"
+            "            right -= 1\n"
+            "    return ans\n"
+        ),
+        "complexity": {"time": "O(n)", "space": "O(1)", "notes": "先讲清左右最高数组的 O(n) 空间解法，再优化到双指针 O(1)——这是面试官最爱听的递进。"},
+        "test_cases": [
+            {"kind": "function", "fn_name": "trap", "args": [[0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1]], "expected": 6},
+            {"kind": "function", "fn_name": "trap", "args": [[4, 2, 0, 3, 2, 5]], "expected": 9},
+            {"kind": "function", "fn_name": "trap", "args": [[]], "expected": 0},
+            {"kind": "function", "fn_name": "trap", "args": [[1, 2, 3]], "expected": 0},
+        ],
+    },
+    {
+        "id": "d12-word-break",
+        "track": "sprint",
+        "day": 12,
+        "order": 4,
+        "category": "Dynamic Programming",
+        "title": "Word Break",
+        "title_zh": "单词拆分",
+        "difficulty": "Medium",
+        "source": "LeetCode #139 • DP 字典拆分",
+        "tags": ["DP", "String", "Hash Set"],
+        "estimated_mins": 15,
+        "description": (
+            "给你一个字符串 `s` 和一个字符串列表 `wordDict` 作为字典。请你判断是否可以利用字典中出现的单词拼接出 `s`。注意不要求字典中出现的单词全部都使用，并且字典中的单词可以重复使用。\n\n"
+            "Given a string `s` and a dictionary of strings `wordDict`, return `True` if `s` can be segmented into a space-separated sequence of one or more dictionary words. The same word may be reused multiple times."
+        ),
+        "examples": [
+            {"input": 's = "leetcode", wordDict = ["leet", "code"]', "output": "true", "explanation": "leet + code"},
+            {"input": 's = "catsandog", wordDict = ["cats", "dog", "sand", "and", "cat"]', "output": "false"},
+        ],
+        "hints": [
+            "dp[i] 表示 s[:i] 能否拆分；dp[0] = True，转移：若 dp[j] 为真且 s[j:i] 在字典中，则 dp[i] = True。",
+            "把 wordDict 转成 set 查 O(1)；按单词最大长度剪枝可进一步加速。",
+        ],
+        "starter_code": (
+            "def word_break(s: str, word_dict: list[str]) -> bool:\n"
+            "    # Write your solution here\n"
+            "    pass\n"
+        ),
+        "solution_code": (
+            "def word_break(s: str, word_dict: list[str]) -> bool:\n"
+            "    words = set(word_dict)\n"
+            "    n = len(s)\n"
+            "    dp = [False] * (n + 1)\n"
+            "    dp[0] = True\n"
+            "    for i in range(1, n + 1):\n"
+            "        for j in range(i):\n"
+            "            if dp[j] and s[j:i] in words:\n"
+            "                dp[i] = True\n"
+            "                break\n"
+            "    return dp[n]\n"
+        ),
+        "complexity": {"time": "O(n²)", "space": "O(n)", "notes": "BFS + visited 剪枝是另一种常见写法；follow-up #140 要求返回所有拆分方案。"},
+        "test_cases": [
+            {"kind": "function", "fn_name": "word_break", "args": ["leetcode", ["leet", "code"]], "expected": True},
+            {"kind": "function", "fn_name": "word_break", "args": ["applepenapple", ["apple", "pen"]], "expected": True},
+            {"kind": "function", "fn_name": "word_break", "args": ["catsandog", ["cats", "dog", "sand", "and", "cat"]], "expected": False},
+            {"kind": "function", "fn_name": "word_break", "args": ["a", ["b"]], "expected": False},
+        ],
+    },
+    {
+        "id": "d12-rotting-oranges",
+        "track": "sprint",
+        "day": 12,
+        "order": 5,
+        "category": "Graphs & BFS",
+        "title": "Rotting Oranges",
+        "title_zh": "腐烂的橘子",
+        "difficulty": "Medium",
+        "source": "LeetCode #994 • 多源 BFS 模板",
+        "tags": ["BFS", "Grid", "deque"],
+        "estimated_mins": 15,
+        "description": (
+            "在给定的 `m x n` 网格 `grid` 中，每个单元格可以有以下三个值之一：值 `0` 代表空单元格；值 `1` 代表新鲜橘子；值 `2` 代表腐烂的橘子。每分钟，腐烂的橘子 **周围 4 个方向上相邻** 的新鲜橘子都会腐烂。返回直到单元格中没有新鲜橘子为止所必须经过的最小分钟数。如果不可能，返回 `-1`。\n\n"
+            "In an `m x n` grid, `0` = empty cell, `1` = fresh orange, `2` = rotten orange. Every minute, any fresh orange 4-directionally adjacent to a rotten orange becomes rotten. Return the minimum minutes until no cell has a fresh orange, or `-1` if impossible."
+        ),
+        "examples": [
+            {"input": "grid = [[2, 1, 1], [1, 1, 0], [0, 1, 1]]", "output": "4"},
+            {"input": "grid = [[2, 1, 1], [0, 1, 1], [1, 0, 1]]", "output": "-1", "explanation": "右下角的橘子永远够不着"},
+        ],
+        "hints": [
+            "多源 BFS：把所有腐烂橘子同时入队，按层扩散，层数就是分钟数。",
+            "先数新鲜橘子个数 `fresh`；每腐烂一个就减 1，最后 fresh > 0 返回 -1。",
+        ],
+        "starter_code": (
+            "from collections import deque\n\n"
+            "def oranges_rotting(grid: list[list[int]]) -> int:\n"
+            "    # Write your solution here\n"
+            "    pass\n"
+        ),
+        "solution_code": (
+            "from collections import deque\n\n"
+            "def oranges_rotting(grid: list[list[int]]) -> int:\n"
+            "    grid = [row[:] for row in grid]\n"
+            "    m = len(grid)\n"
+            "    n = len(grid[0]) if m else 0\n"
+            "    q = deque()\n"
+            "    fresh = 0\n"
+            "    for r in range(m):\n"
+            "        for c in range(n):\n"
+            "            if grid[r][c] == 2:\n"
+            "                q.append((r, c, 0))\n"
+            "            elif grid[r][c] == 1:\n"
+            "                fresh += 1\n"
+            "    if fresh == 0:\n"
+            "        return 0\n"
+            "    minutes = 0\n"
+            "    while q:\n"
+            "        r, c, t = q.popleft()\n"
+            "        for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):\n"
+            "            nr, nc = r + dr, c + dc\n"
+            "            if 0 <= nr < m and 0 <= nc < n and grid[nr][nc] == 1:\n"
+            "                grid[nr][nc] = 2\n"
+            "                fresh -= 1\n"
+            "                minutes = t + 1\n"
+            "                q.append((nr, nc, t + 1))\n"
+            "    return minutes if fresh == 0 else -1\n"
+        ),
+        "complexity": {"time": "O(m × n)", "space": "O(m × n)", "notes": "多源 BFS 的标准模板：初始化队列时把所有源点一起入队。"},
+        "test_cases": [
+            {"kind": "function", "fn_name": "oranges_rotting", "args": [[[2, 1, 1], [1, 1, 0], [0, 1, 1]]], "expected": 4},
+            {"kind": "function", "fn_name": "oranges_rotting", "args": [[[2, 1, 1], [0, 1, 1], [1, 0, 1]]], "expected": -1},
+            {"kind": "function", "fn_name": "oranges_rotting", "args": [[[0, 2]]], "expected": 0},
+            {"kind": "function", "fn_name": "oranges_rotting", "args": [[[1]]], "expected": -1},
+        ],
+    },
+    {
+        "id": "d12-jump-game",
+        "track": "sprint",
+        "day": 12,
+        "order": 6,
+        "category": "Arrays & Greedy",
+        "title": "Jump Game",
+        "title_zh": "跳跃游戏",
+        "difficulty": "Medium",
+        "source": "LeetCode #55 • 贪心可达区间",
+        "tags": ["Greedy", "Array"],
+        "estimated_mins": 12,
+        "description": (
+            "给你一个非负整数数组 `nums`，你最初位于数组的 **第一个下标**。数组中的每个元素代表你在该位置可以跳跃的最大长度。判断你是否能够到达最后一个下标。\n\n"
+            "You are given an integer array `nums`. You are initially positioned at the array's first index, and each element represents your maximum jump length at that position. Return `True` if you can reach the last index."
+        ),
+        "examples": [
+            {"input": "nums = [2, 3, 1, 1, 4]", "output": "true", "explanation": "下标 0 跳 1 步到 1，再跳 3 步到末尾"},
+            {"input": "nums = [3, 2, 1, 0, 4]", "output": "false", "explanation": "走到下标 3 后被 0 卡住"},
+        ],
+        "hints": [
+            "维护最远可达下标 `reach`：遍历时若当前位置 i > reach，说明到不了，返回 False。",
+            "每到一个位置就更新 `reach = max(reach, i + nums[i])`；一旦 reach >= n - 1 即可提前返回 True。",
+        ],
+        "starter_code": (
+            "def can_jump(nums: list[int]) -> bool:\n"
+            "    # Write your solution here\n"
+            "    pass\n"
+        ),
+        "solution_code": (
+            "def can_jump(nums: list[int]) -> bool:\n"
+            "    reach = 0\n"
+            "    for i, x in enumerate(nums):\n"
+            "        if i > reach:\n"
+            "            return False\n"
+            "        reach = max(reach, i + x)\n"
+            "        if reach >= len(nums) - 1:\n"
+            "            return True\n"
+            "    return True\n"
+        ),
+        "complexity": {"time": "O(n)", "space": "O(1)", "notes": "贪心维护可达区间；follow-up #45（Jump Game II）求最少跳跃次数，用分层贪心。"},
+        "test_cases": [
+            {"kind": "function", "fn_name": "can_jump", "args": [[2, 3, 1, 1, 4]], "expected": True},
+            {"kind": "function", "fn_name": "can_jump", "args": [[3, 2, 1, 0, 4]], "expected": False},
+            {"kind": "function", "fn_name": "can_jump", "args": [[0]], "expected": True},
+            {"kind": "function", "fn_name": "can_jump", "args": [[2, 0, 0]], "expected": True},
         ],
     },
 ]
