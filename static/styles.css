@@ -1230,6 +1230,107 @@ table.df-table tr:last-child td {
   border-radius: 99px;
 }
 
+/* Manual Solved Toggle & Records Modal */
+.status-toggle {
+  cursor: pointer;
+  color: var(--text-muted);
+  font-family: inherit;
+  transition: border-color 0.12s ease, background 0.12s ease, transform 0.08s ease;
+}
+
+.status-toggle:hover {
+  border-color: var(--success);
+  color: var(--text);
+}
+
+.check-icon {
+  cursor: pointer;
+  transition: border-color 0.12s ease, transform 0.08s ease;
+}
+
+.check-icon:hover {
+  border-color: var(--success);
+  transform: scale(1.1);
+}
+
+.records-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+}
+
+.stat-card {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--surface-elev);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stat-card-val {
+  font-size: 18px;
+  font-weight: 700;
+  font-family: var(--font-mono);
+}
+
+.stat-card-lbl {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.batch-textarea {
+  width: 100%;
+  min-height: 110px;
+  padding: 10px 12px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--code-bg);
+  color: var(--text);
+  font-size: 12.5px;
+  resize: vertical;
+  outline: none;
+}
+
+.batch-textarea:focus {
+  border-color: var(--primary);
+}
+
+.batch-preview {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 160px;
+  overflow-y: auto;
+}
+
+.match-chip {
+  font-size: 11.5px;
+  padding: 3px 8px;
+  border-radius: 5px;
+  background: var(--success-bg);
+  color: var(--success);
+  border: 1px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.match-chip.unmatched {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+.records-actions {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
 /* Responsive */
 @media (max-width: 1024px) {
   .split-container {

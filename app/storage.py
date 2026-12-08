@@ -92,3 +92,71 @@ def save_note(problem_id: str, note: str) -> Dict[str, Any]:
     state = load_progress()
     state["notes"][problem_id] = note
     return save_progress(state)
+
+
+def set_solved_status(problem_id: str, solved: bool) -> Dict[str, Any]:
+    return batch_mark_solved([problem_id], solved=solved)
+
+
+def batch_mark_solved(problem_ids: list[str], solved: bool = True) -> Dict[str, Any]:
+    state = load_progress()
+    now_iso = datetime.now(timezone.utc).isoformat()
+    for pid in problem_ids:
+        prev = state["solved"].get(pid, {"attempts": 0, "solved": False})
+        if solved:
+            state["solved"][pid] = {
+                "solved": True,
+                "attempts": prev.get("attempts", 0),
+                "best_ms": prev.get("best_ms"),
+                "solved_at": prev.get("solved_at") or now_iso,
+                "source": prev.get("source") or "manual",
+            }
+        else:
+            if prev.get("attempts", 0) > 0:
+                state["solved"][pid] = {
+                    "solved": False,
+                    "attempts": prev.get("attempts", 0),
+                    "best_ms": prev.get("best_ms"),
+                    "solved_at": None,
+                }
+            else:
+                state["solved"].pop(pid, None)
+    return save_progress(state)
+
+
+def import_progress_data(payload: Dict[str, Any], merge: bool = True) -> Dict[str, Any]:
+    if not merge:
+        base = _default_state()
+    else:
+        base = load_progress()
+
+    if isinstance(payload.get("solved"), dict):
+        for pid, entry in payload["solved"].items():
+            if isinstance(entry, dict) and entry.get("solved"):
+                prev = base["solved"].get(pid, {})
+                base["solved"][pid] = {
+                    "solved": True,
+                    "attempts": max(int(prev.get("attempts", 0)), int(entry.get("attempts", 0))),
+                    "best_ms": entry.get("best_ms") if prev.get("best_ms") is None else prev.get("best_ms"),
+                    "solved_at": entry.get("solved_at") or prev.get("solved_at") or datetime.now(timezone.utc).isoformat(),
+                    "source": entry.get("source") or prev.get("source") or "imported",
+                }
+    if isinstance(payload.get("drafts"), dict):
+        for pid, code in payload["drafts"].items():
+            if isinstance(code, str):
+                base["drafts"][pid] = code
+    if isinstance(payload.get("notes"), dict):
+        for pid, note in payload["notes"].items():
+            if isinstance(note, str):
+                base["notes"][pid] = note
+    if isinstance(payload.get("bookmarks"), list):
+        existing = list(base.get("bookmarks", []))
+        for pid in payload["bookmarks"]:
+            if isinstance(pid, str) and pid not in existing:
+                existing.append(pid)
+        base["bookmarks"] = existing
+    if isinstance(payload.get("sprint_start"), str) and not merge:
+        base["sprint_start"] = payload["sprint_start"]
+
+    return save_progress(base)
+

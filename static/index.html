@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="static/styles.css?v=4" />
+  <link rel="stylesheet" href="static/styles.css?v=5" />
 </head>
 <body class="theme-dark">
   <header class="topbar">
@@ -40,6 +40,7 @@
     </div>
 
     <div class="topbar-right">
+      <button id="records-btn" class="btn btn-secondary btn-sm" title="批量记录以前做过的题 &amp; 导出/导入备份">记录已做 &amp; 备份</button>
       <button id="roadmap-btn" class="btn btn-secondary btn-sm" title="查看 15 周学习路线图与 Pre-reqs">路线图 &amp; Pre-reqs</button>
 
       <div class="overall-progress" title="Overall mastery progress">
@@ -92,7 +93,7 @@
             <span id="prob-bonus" class="bonus-badge hidden">Bonus</span>
             <span id="prob-source" class="meta-pill"></span>
             <span id="prob-time" class="meta-pill"></span>
-            <span id="prob-status" class="status-pill">未通过</span>
+            <button id="prob-status" class="status-pill status-toggle" title="点击手动标记或取消「已做过」">待练习</button>
             <a id="prob-lc-link" class="ext-link-pill hidden" href="#" target="_blank" rel="noopener noreferrer">原题 ↗</a>
             <a id="prob-video-link" class="ext-link-pill video hidden" href="#" target="_blank" rel="noopener noreferrer">视频讲解 ↗</a>
           </div>
@@ -256,6 +257,55 @@
     </div>
   </div>
 
-  <script src="static/app.js?v=3"></script>
+  <!-- Batch Records & Backup Modal -->
+  <div id="records-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="records-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="records-modal-title" class="modal-title">记录以前做过的题 &amp; 进度持久化备份</h2>
+          <p class="muted small">支持粘贴题名、LeetCode 题号或链接批量勾选，并随时导出/导入完整进度（含做题记录、草稿、笔记与收藏）。</p>
+        </div>
+        <button id="records-close-btn" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="records-stats" class="records-stats"></div>
+
+        <section class="roadmap-prereqs">
+          <div class="roadmap-section-title">1. 批量记录以前做过的题目</div>
+          <p class="muted small" style="margin:0 0 8px;">
+            每行一题或用逗号分隔，支持：LeetCode 题号（如 <code>1, 15, 20, 146</code>）、英文/中文题名（如 <code>Two Sum, 3Sum, 两数之和</code>）或 LeetCode 链接。同名题目会同时同步到 Study Plan 与 Sprint。
+          </p>
+          <textarea id="batch-input" class="batch-textarea mono" placeholder="示例：
+1, 121, 217
+Two Sum
+Valid Parentheses
+https://leetcode.com/problems/lru-cache/
+反转链表"></textarea>
+          <div id="batch-preview" class="batch-preview"></div>
+          <div class="records-actions">
+            <span id="batch-status-msg" class="muted small"></span>
+            <button id="batch-apply-btn" class="btn btn-primary btn-sm" disabled>标记匹配题目为已掌握 (0)</button>
+          </div>
+        </section>
+
+        <section class="roadmap-prereqs">
+          <div class="roadmap-section-title">2. 导出 / 导入完整进度备份 (data/progress.json)</div>
+          <p class="muted small" style="margin:0 0 10px;">
+            本地刷题记录默认保存在服务器 <code>data/progress.json</code> 中；建议定期下载 JSON 备份，换机器或重建环境时一键恢复/合并。
+          </p>
+          <div class="records-actions" style="justify-content:flex-start; gap:10px; flex-wrap:wrap;">
+            <button id="export-progress-btn" class="btn btn-secondary btn-sm">⬇ 导出进度备份 (.json)</button>
+            <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+              ⬆ 导入并合并备份 (.json)
+              <input id="import-progress-file" type="file" accept=".json,application/json" class="hidden" />
+            </label>
+            <span id="backup-status-msg" class="muted small"></span>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script src="static/app.js?v=4"></script>
 </body>
 </html>
