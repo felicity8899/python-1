@@ -13,7 +13,18 @@ from app.problems_sprint import DAYS_META, SPRINT_PROBLEMS
 from app.problems_studyplan import STUDYPLAN_META, WEEKS_META, STUDYPLAN_PROBLEMS
 from app.problems_dataframe import DF_CATEGORIES, DATAFRAME_PROBLEMS, DATAFRAME_COOKBOOK
 from app.runner import execute_python_code
-from app.storage import load_progress, mark_attempt, save_draft, toggle_bookmark, save_note, save_progress, _default_state
+from app.storage import (
+    load_progress,
+    mark_attempt,
+    save_draft,
+    toggle_bookmark,
+    save_note,
+    save_progress,
+    set_solved_status,
+    batch_mark_solved,
+    import_progress_data,
+    _default_state,
+)
 
 
 app = FastAPI(title="PySprint — 15-Week LeetCode Study Plan & DataFrame Lab")
@@ -202,6 +213,46 @@ def update_note(req: NoteRequest):
     if req.problem_id not in PROBLEMS_BY_ID:
         raise HTTPException(status_code=404, detail="Problem not found")
     return {"progress": save_note(req.problem_id, req.note)}
+
+
+class SolvedRequest(BaseModel):
+    problem_id: str
+    solved: bool
+
+
+class BatchSolvedRequest(BaseModel):
+    problem_ids: List[str]
+    solved: bool = True
+
+
+class ImportProgressRequest(BaseModel):
+    data: Dict[str, Any]
+    merge: bool = True
+
+
+@app.post("/api/solved")
+def update_solved(req: SolvedRequest):
+    if req.problem_id not in PROBLEMS_BY_ID:
+        raise HTTPException(status_code=404, detail="Problem not found")
+    return {"progress": set_solved_status(req.problem_id, req.solved)}
+
+
+@app.post("/api/solved/batch")
+def update_solved_batch(req: BatchSolvedRequest):
+    valid_ids = [pid for pid in req.problem_ids if pid in PROBLEMS_BY_ID]
+    if not valid_ids:
+        raise HTTPException(status_code=400, detail="No valid problem IDs provided")
+    return {"progress": batch_mark_solved(valid_ids, req.solved), "updated": len(valid_ids)}
+
+
+@app.get("/api/progress/export")
+def export_progress():
+    return load_progress()
+
+
+@app.post("/api/progress/import")
+def import_progress(req: ImportProgressRequest):
+    return {"progress": import_progress_data(req.data, merge=req.merge)}
 
 
 @app.post("/api/reset")

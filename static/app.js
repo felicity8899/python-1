@@ -248,7 +248,7 @@ function renderSidebar() {
           return `
             <div class="prob-item ${isActive ? "active" : ""}" data-id="${p.id}">
               <div class="prob-item-left">
-                <span class="check-icon ${isSolved ? "solved" : ""}">✓</span>
+                <span class="check-icon ${isSolved ? "solved" : ""}" data-check-id="${p.id}" title="点击标记/取消已做过">✓</span>
                 <div class="prob-item-text">
                   <span class="prob-item-title">${escapeHtml(p.title)}${bonusHtml}</span>
                   <span class="prob-item-zh">${escapeHtml(p.title_zh)}</span>
@@ -278,6 +278,13 @@ function renderSidebar() {
       if (state.collapsedGroups.has(k)) state.collapsedGroups.delete(k);
       else state.collapsedGroups.add(k);
       renderSidebar();
+    });
+  });
+
+  container.querySelectorAll(".check-icon").forEach((el) => {
+    el.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleSolved(el.dataset.checkId);
     });
   });
 
@@ -325,7 +332,7 @@ function selectProblem(problemId) {
 
   const statusEl = $("#prob-status");
   statusEl.textContent = solved ? "已通过 ✓" : "待练习";
-  statusEl.className = `status-pill ${solved ? "solved" : ""}`;
+  statusEl.className = `status-pill status-toggle ${solved ? "solved" : ""}`;
 
   const bmBtn = $("#bookmark-btn");
   bmBtn.textContent = bookmarked ? "★" : "☆";
@@ -755,6 +762,142 @@ function closeRoadmapModal() {
   $("#roadmap-modal").classList.add("hidden");
 }
 
+/* ==================== MANUAL SOLVED & BATCH RECORDS ==================== */
+async function toggleSolved(problemId) {
+  const p = state.problems.find((x) => x.id === problemId);
+  if (!p) return;
+  const currentlySolved = Boolean((state.progress.solved || {})[problemId]?.solved);
+  const nextSolved = !currentlySolved;
+
+  // Sync exact-title siblings across Study Plan & Sprint when marking solved
+  const normTitle = p.title.trim().toLowerCase();
+  const targetIds = state.problems
+    .filter((x) => x.id === problemId || x.title.trim().toLowerCase() === normTitle)
+    .map((x) => x.id);
+
+  try {
+    const res = await apiFetch("/api/solved/batch", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ problem_ids: targetIds, solved: nextSolved }),
+    });
+    state.progress = res.progress;
+    updateProgressUI();
+    renderSidebar();
+    if (state.activeProblemId && targetIds.includes(state.activeProblemId)) {
+      const statusEl = $("#prob-status");
+      statusEl.textContent = nextSolved ? "已通过 ✓" : "待练习";
+      statusEl.className = `status-pill status-toggle ${nextSolved ? "solved" : ""}`;
+    }
+  } catch (err) {
+    $("#run-summary").textContent = err.message;
+    $("#run-summary").className = "run-summary fail";
+  }
+}
+
+function _normText(s) {
+  return String(s || "")
+    .toLowerCase()
+    .replace(/\(.*?\)/g, " ")
+    .replace(/[^a-z0-9\u4e00-\u9fff]+/g, " ")
+    .trim();
+}
+
+function matchProblemsFromText(raw) {
+  const tokens = raw
+    .split(/[\n,;，；]+/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+
+  const matchedIds = new Set();
+  const matchedProbs = [];
+  const unmatched = [];
+
+  for (const rawTok of tokens) {
+    let foundAny = false;
+    // 1. Check LeetCode URL slug
+    const slugMatch = rawTok.match(/leetcode\.com\/problems\/([a-z0-9-]+)/i);
+    const slug = slugMatch ? slugMatch[1].toLowerCase() : null;
+
+    // 2. Check pure number or "#123"
+    const numMatch = rawTok.match(/^#?(\d{1,5})$/);
+    const num = numMatch ? numMatch[1] : null;
+
+    const normTok = _normText(rawTok);
+
+    for (const p of state.problems) {
+      let hit = false;
+      if (slug && p.leetcode_url && p.leetcode_url.toLowerCase().includes(`/problems/${slug}/`)) {
+        hit = true;
+      } else if (num) {
+        const srcNums = (p.source || "").match(/#(\d+)/g) || [];
+        if (srcNums.some((s) => s.slice(1) === num)) {
+          hit = true;
+        }
+      } else if (normTok.length >= 2) {
+        const nt = _normText(p.title);
+        const nzh = _normText(p.title_zh);
+        if (nt === normTok || nzh === normTok || (normTok.length >= 4 && (nt.includes(normTok) || nzh.includes(normTok)))) {
+          hit = true;
+        }
+      }
+
+      if (hit) {
+        foundAny = true;
+        if (!matchedIds.has(p.id)) {
+          matchedIds.add(p.id);
+          matchedProbs.push(p);
+        }
+      }
+    }
+
+    if (!foundAny) {
+      unmatched.push(rawTok);
+    }
+  }
+  return { matchedProbs, unmatched };
+}
+
+function renderRecordsStats() {
+  const solvedCount = Object.values(state.progress.solved || {}).filter((v) => v?.solved).length;
+  const draftCount = Object.keys(state.progress.drafts || {}).length;
+  const noteCount = Object.values(state.progress.notes || {}).filter((v) => String(v || "").trim()).length;
+  const bmCount = (state.progress.bookmarks || []).length;
+  $("#records-stats").innerHTML = `
+    <div class="stat-card"><span class="stat-card-val">${solvedCount} / ${state.problems.length}</span><span class="stat-card-lbl">已掌握题目</span></div>
+    <div class="stat-card"><span class="stat-card-val">${bmCount}</span><span class="stat-card-lbl">已收藏题目</span></div>
+    <div class="stat-card"><span class="stat-card-val">${noteCount}</span><span class="stat-card-lbl">个人复盘笔记</span></div>
+    <div class="stat-card"><span class="stat-card-val">${draftCount}</span><span class="stat-card-lbl">代码草稿存档</span></div>
+  `;
+}
+
+function updateBatchPreview() {
+  const { matchedProbs, unmatched } = matchProblemsFromText($("#batch-input").value);
+  const btn = $("#batch-apply-btn");
+  btn.disabled = matchedProbs.length === 0;
+  btn.textContent = `标记匹配题目为已掌握 (${matchedProbs.length})`;
+
+  const chips = matchedProbs
+    .map((p) => `<span class="match-chip">✓ ${escapeHtml(p.title)} <span class="muted">(${p.track})</span></span>`)
+    .join("");
+  const miss = unmatched
+    .map((u) => `<span class="match-chip unmatched">? 未匹配: ${escapeHtml(u)}</span>`)
+    .join("");
+  $("#batch-preview").innerHTML = chips + miss;
+}
+
+function openRecordsModal() {
+  renderRecordsStats();
+  $("#batch-status-msg").textContent = "";
+  $("#backup-status-msg").textContent = "";
+  updateBatchPreview();
+  $("#records-modal").classList.remove("hidden");
+}
+
+function closeRecordsModal() {
+  $("#records-modal").classList.add("hidden");
+}
+
 function updateTimerDisplay() {
   const m = String(Math.floor(state.timerSeconds / 60)).padStart(2, "0");
   const s = String(state.timerSeconds % 60).padStart(2, "0");
@@ -864,6 +1007,9 @@ async function init() {
 
   // Actions
   $("#run-btn").addEventListener("click", runCurrentProblem);
+  $("#prob-status").addEventListener("click", () => {
+    if (state.activeProblemId) toggleSolved(state.activeProblemId);
+  });
   $("#reset-code-btn").addEventListener("click", () => {
     const p = state.problems.find((x) => x.id === state.activeProblemId);
     if (!p) return;
@@ -924,15 +1070,88 @@ async function init() {
   });
   $("#sandbox-run-btn").addEventListener("click", runSandbox);
 
-  // Roadmap Modal
+  // Roadmap & Records Modals
   $("#roadmap-btn").addEventListener("click", openRoadmapModal);
   $("#roadmap-close-btn").addEventListener("click", closeRoadmapModal);
   $("#roadmap-modal").addEventListener("click", (e) => {
     if (e.target === $("#roadmap-modal")) closeRoadmapModal();
   });
+
+  $("#records-btn").addEventListener("click", openRecordsModal);
+  $("#records-close-btn").addEventListener("click", closeRecordsModal);
+  $("#records-modal").addEventListener("click", (e) => {
+    if (e.target === $("#records-modal")) closeRecordsModal();
+  });
+  $("#batch-input").addEventListener("input", updateBatchPreview);
+  $("#batch-apply-btn").addEventListener("click", async () => {
+    const { matchedProbs } = matchProblemsFromText($("#batch-input").value);
+    if (!matchedProbs.length) return;
+    const ids = matchedProbs.map((p) => p.id);
+    try {
+      const res = await apiFetch("/api/solved/batch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ problem_ids: ids, solved: true }),
+      });
+      state.progress = res.progress;
+      updateProgressUI();
+      renderSidebar();
+      renderRecordsStats();
+      if (state.activeProblemId && ids.includes(state.activeProblemId)) {
+        const statusEl = $("#prob-status");
+        statusEl.textContent = "已通过 ✓";
+        statusEl.className = "status-pill status-toggle solved";
+      }
+      $("#batch-status-msg").textContent = `已保存 ${res.updated} 道做题记录 ✓`;
+    } catch (err) {
+      $("#batch-status-msg").textContent = `保存失败: ${err.message}`;
+    }
+  });
+
+  $("#export-progress-btn").addEventListener("click", async () => {
+    try {
+      const prog = await apiFetch("/api/progress/export");
+      const blob = new Blob([JSON.stringify(prog, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `pysprint-progress-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      $("#backup-status-msg").textContent = "已导出备份文件 ✓";
+    } catch (err) {
+      $("#backup-status-msg").textContent = `导出失败: ${err.message}`;
+    }
+  });
+
+  $("#import-progress-file").addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const res = await apiFetch("/api/progress/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ data: parsed, merge: true }),
+      });
+      state.progress = res.progress;
+      updateProgressUI();
+      renderSidebar();
+      renderRecordsStats();
+      if (state.activeProblemId) selectProblem(state.activeProblemId);
+      $("#backup-status-msg").textContent = "已合并导入备份记录 ✓";
+    } catch (err) {
+      $("#backup-status-msg").textContent = `导入失败: ${err.message}`;
+    } finally {
+      e.target.value = "";
+    }
+  });
+
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !$("#roadmap-modal").classList.contains("hidden")) {
-      closeRoadmapModal();
+    if (e.key === "Escape") {
+      if (!$("#roadmap-modal").classList.contains("hidden")) closeRoadmapModal();
+      if (!$("#records-modal").classList.contains("hidden")) closeRecordsModal();
     }
   });
 
