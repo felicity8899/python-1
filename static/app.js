@@ -1,7 +1,9 @@
 /* PySprint Frontend Controller */
 
 const state = {
-  mode: "sprint", // 'sprint' | 'dataframe' | 'cookbook'
+  mode: "studyplan", // 'studyplan' | 'sprint' | 'dataframe' | 'cookbook'
+  studyplanMeta: null,
+  weeks: [],
   days: [],
   dfCategories: [],
   problems: [],
@@ -156,15 +158,18 @@ function attachCodeEditorBehavior(textareaEl, gutterEl, onRun, onChange) {
 /* ==================== PROGRESS & COUNTERS ==================== */
 function updateProgressUI() {
   const solvedMap = state.progress.solved || {};
+  const studyProbs = state.problems.filter((p) => p.track === "studyplan");
   const sprintProbs = state.problems.filter((p) => p.track === "sprint");
   const dfProbs = state.problems.filter((p) => p.track === "dataframe");
 
+  const studyDone = studyProbs.filter((p) => solvedMap[p.id]?.solved).length;
   const sprintDone = sprintProbs.filter((p) => solvedMap[p.id]?.solved).length;
   const dfDone = dfProbs.filter((p) => solvedMap[p.id]?.solved).length;
-  const totalDone = sprintDone + dfDone;
+  const totalDone = studyDone + sprintDone + dfDone;
   const totalCount = state.problems.length || 1;
   const pct = Math.round((totalDone / totalCount) * 100);
 
+  if ($("#badge-studyplan")) $("#badge-studyplan").textContent = `${studyDone}/${studyProbs.length}`;
   $("#badge-sprint").textContent = `${sprintDone}/${sprintProbs.length}`;
   $("#badge-dataframe").textContent = `${dfDone}/${dfProbs.length}`;
   $("#overall-label").textContent = `${totalDone} / ${totalCount} 已掌握`;
@@ -174,7 +179,7 @@ function updateProgressUI() {
 
 /* ==================== SIDEBAR LIST ==================== */
 function getFilteredProblems() {
-  const track = state.mode === "dataframe" ? "dataframe" : "sprint";
+  const track = state.mode === "dataframe" ? "dataframe" : state.mode === "sprint" ? "sprint" : "studyplan";
   const q = state.search.trim().toLowerCase();
   const solvedMap = state.progress.solved || {};
   const bms = new Set(state.progress.bookmarks || []);
@@ -185,8 +190,10 @@ function getFilteredProblems() {
     if (state.filter === "solved" && !isSolved) return false;
     if (state.filter === "unsolved" && isSolved) return false;
     if (state.filter === "bookmarked" && !bms.has(p.id)) return false;
+    if (state.filter === "bonus" && !p.is_bonus) return false;
     if (q) {
-      const hay = `${p.title} ${p.title_zh} ${p.source} ${(p.tags || []).join(" ")} ${p.category}`.toLowerCase();
+      const weekStr = p.week ? `week ${p.week} w${p.week}` : "";
+      const hay = `${p.title} ${p.title_zh} ${p.source} ${(p.tags || []).join(" ")} ${p.category} ${weekStr} ${p.is_bonus ? "bonus" : ""}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -204,7 +211,14 @@ function renderSidebar() {
   }
 
   let groups = [];
-  if (state.mode === "sprint") {
+  if (state.mode === "studyplan") {
+    groups = state.weeks.map((w) => ({
+      key: `week-${w.week}`,
+      label: w.title_zh,
+      allInGroup: state.problems.filter((p) => p.track === "studyplan" && p.week === w.week),
+      items: filtered.filter((p) => p.week === w.week),
+    }));
+  } else if (state.mode === "sprint") {
     groups = state.days.map((d) => ({
       key: `day-${d.day}`,
       label: d.title_zh,
@@ -230,12 +244,13 @@ function renderSidebar() {
         .map((p) => {
           const isSolved = Boolean(solvedMap[p.id]?.solved);
           const isActive = p.id === state.activeProblemId;
+          const bonusHtml = p.is_bonus ? `<span class="sidebar-bonus-pill">Bonus</span>` : "";
           return `
             <div class="prob-item ${isActive ? "active" : ""}" data-id="${p.id}">
               <div class="prob-item-left">
                 <span class="check-icon ${isSolved ? "solved" : ""}">✓</span>
                 <div class="prob-item-text">
-                  <span class="prob-item-title">${escapeHtml(p.title)}</span>
+                  <span class="prob-item-title">${escapeHtml(p.title)}${bonusHtml}</span>
                   <span class="prob-item-zh">${escapeHtml(p.title_zh)}</span>
                 </div>
               </div>
@@ -288,8 +303,25 @@ function selectProblem(problemId) {
   const diffEl = $("#prob-diff");
   diffEl.textContent = p.difficulty;
   diffEl.className = `diff-badge ${p.difficulty}`;
+  $("#prob-bonus").classList.toggle("hidden", !p.is_bonus);
   $("#prob-source").textContent = p.source || "";
   $("#prob-time").textContent = `~${p.estimated_mins || 15} min`;
+
+  const lcLink = $("#prob-lc-link");
+  if (p.leetcode_url) {
+    lcLink.href = p.leetcode_url;
+    lcLink.classList.remove("hidden");
+  } else {
+    lcLink.classList.add("hidden");
+  }
+
+  const videoLink = $("#prob-video-link");
+  if (p.video_url) {
+    videoLink.href = p.video_url;
+    videoLink.classList.remove("hidden");
+  } else {
+    videoLink.classList.add("hidden");
+  }
 
   const statusEl = $("#prob-status");
   statusEl.textContent = solved ? "已通过 ✓" : "待练习";
@@ -303,9 +335,29 @@ function selectProblem(problemId) {
     .map((t) => `<span class="tag-chip">${escapeHtml(t)}</span>`)
     .join("");
 
-  // Day banner for sprint
+  // Week / Day banner
   const dayBanner = $("#day-banner");
-  if (p.track === "sprint" && p.day) {
+  if (p.track === "studyplan" && p.week) {
+    const weekMeta = state.weeks.find((w) => w.week === p.week);
+    if (weekMeta) {
+      dayBanner.classList.remove("hidden");
+      const resHtml = (weekMeta.resources || []).length
+        ? `<div class="resource-links-row"><span class="muted small">本周推荐资源：</span>${weekMeta.resources
+            .map(
+              (r) =>
+                `<a class="resource-chip" href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer">▶ ${escapeHtml(r.title)} ↗</a>`
+            )
+            .join("")}</div>`
+        : "";
+      dayBanner.innerHTML = `
+        <div class="day-banner-title">${escapeHtml(weekMeta.title_zh)} — ${escapeHtml(weekMeta.title)}</div>
+        <div class="muted">${escapeHtml(weekMeta.focus)}</div>
+        ${resHtml}
+      `;
+    } else {
+      dayBanner.classList.add("hidden");
+    }
+  } else if (p.track === "sprint" && p.day) {
     const dayMeta = state.days.find((d) => d.day === p.day);
     if (dayMeta) {
       dayBanner.classList.remove("hidden");
@@ -598,7 +650,7 @@ async function runSandbox() {
   }
 }
 
-/* ==================== MODE & SUBTABS & TIMER ==================== */
+/* ==================== MODE, ROADMAP & TIMER ==================== */
 function switchMode(mode) {
   state.mode = mode;
   $$(".mode-tab").forEach((t) => {
@@ -606,6 +658,16 @@ function switchMode(mode) {
     t.classList.toggle("active", active);
     t.setAttribute("aria-selected", active ? "true" : "false");
   });
+
+  const bonusChip = $("#filter-bonus-chip");
+  if (bonusChip) {
+    const showBonus = mode === "studyplan";
+    bonusChip.classList.toggle("hidden", !showBonus);
+    if (!showBonus && state.filter === "bonus") {
+      state.filter = "all";
+      $$(".filter-chip").forEach((c) => c.classList.toggle("active", c.dataset.filter === "all"));
+    }
+  }
 
   if (mode === "cookbook") {
     $("#practice-workspace").classList.add("hidden");
@@ -625,6 +687,72 @@ function switchMode(mode) {
       renderSidebar();
     }
   }
+}
+
+function renderRoadmapModal() {
+  const meta = state.studyplanMeta || {};
+  $("#roadmap-daily-goal").textContent = meta.daily_goal || "Everyday aim for 1-2 problems.";
+
+  $("#prereq-list").innerHTML = (meta.prereqs || [])
+    .map((item) => `<li>${escapeHtml(item)}</li>`)
+    .join("");
+
+  const links = [...(meta.prereq_resources || [])];
+  if (meta.notion_url) {
+    links.push({ title: "Notion Checklist 模板", url: meta.notion_url });
+  }
+  $("#prereq-links").innerHTML = links
+    .map(
+      (r) =>
+        `<a class="resource-chip" href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(r.title)} ↗</a>`
+    )
+    .join("");
+
+  const solvedMap = state.progress.solved || {};
+  $("#roadmap-weeks-grid").innerHTML = state.weeks
+    .map((w) => {
+      const probs = state.problems.filter((p) => p.track === "studyplan" && p.week === w.week);
+      const done = probs.filter((p) => solvedMap[p.id]?.solved).length;
+      const total = probs.length || 1;
+      const pct = Math.round((done / total) * 100);
+      const isDone = done === probs.length && probs.length > 0;
+      const badge = w.is_bonus ? `<span class="sidebar-bonus-pill">Bonus</span>` : "";
+      return `
+        <div class="week-card ${isDone ? "done" : ""}" data-week="${w.week}">
+          <div class="week-card-head">
+            <span>${escapeHtml(w.title)}${badge}</span>
+            <span class="group-progress ${isDone ? "done" : ""}">${done}/${probs.length}</span>
+          </div>
+          <div class="week-card-focus">${escapeHtml(w.focus)}</div>
+          <div class="week-card-bar"><div class="week-card-bar-fill" style="width:${pct}%"></div></div>
+        </div>
+      `;
+    })
+    .join("");
+
+  $$("#roadmap-weeks-grid .week-card").forEach((card) => {
+    card.addEventListener("click", () => {
+      const wk = Number(card.dataset.week);
+      closeRoadmapModal();
+      state.collapsedGroups.delete(`week-${wk}`);
+      state.filter = "all";
+      $$(".filter-chip").forEach((c) => c.classList.toggle("active", c.dataset.filter === "all"));
+      if (state.mode !== "studyplan") {
+        switchMode("studyplan");
+      }
+      const firstProb = state.problems.find((p) => p.track === "studyplan" && p.week === wk);
+      if (firstProb) selectProblem(firstProb.id);
+    });
+  });
+}
+
+function openRoadmapModal() {
+  renderRoadmapModal();
+  $("#roadmap-modal").classList.remove("hidden");
+}
+
+function closeRoadmapModal() {
+  $("#roadmap-modal").classList.add("hidden");
 }
 
 function updateTimerDisplay() {
@@ -669,6 +797,8 @@ async function init() {
     $("#prob-desc").innerHTML = `<div class="error-box">${escapeHtml(err.message)}</div>`;
     return;
   }
+  state.studyplanMeta = data.studyplan_meta || null;
+  state.weeks = data.weeks || [];
   state.days = data.days || [];
   state.dfCategories = data.df_categories || [];
   state.problems = data.problems || [];
@@ -794,6 +924,18 @@ async function init() {
   });
   $("#sandbox-run-btn").addEventListener("click", runSandbox);
 
+  // Roadmap Modal
+  $("#roadmap-btn").addEventListener("click", openRoadmapModal);
+  $("#roadmap-close-btn").addEventListener("click", closeRoadmapModal);
+  $("#roadmap-modal").addEventListener("click", (e) => {
+    if (e.target === $("#roadmap-modal")) closeRoadmapModal();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !$("#roadmap-modal").classList.contains("hidden")) {
+      closeRoadmapModal();
+    }
+  });
+
   // Timer & Theme & Mobile sidebar
   $("#timer-toggle").addEventListener("click", toggleTimer);
   $("#timer-reset").addEventListener("click", () => {
@@ -815,8 +957,11 @@ async function init() {
     $("#sidebar").classList.toggle("open");
   });
 
-  // Load initial problem
-  if (state.problems.length) {
+  // Load initial problem in active mode ('studyplan')
+  const initialList = state.problems.filter((p) => p.track === state.mode);
+  if (initialList.length) {
+    selectProblem(initialList[0].id);
+  } else if (state.problems.length) {
     selectProblem(state.problems[0].id);
   }
 }

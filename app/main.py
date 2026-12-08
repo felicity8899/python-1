@@ -10,12 +10,13 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from app.problems_sprint import DAYS_META, SPRINT_PROBLEMS
+from app.problems_studyplan import STUDYPLAN_META, WEEKS_META, STUDYPLAN_PROBLEMS
 from app.problems_dataframe import DF_CATEGORIES, DATAFRAME_PROBLEMS, DATAFRAME_COOKBOOK
 from app.runner import execute_python_code
 from app.storage import load_progress, mark_attempt, save_draft, toggle_bookmark, save_note, save_progress, _default_state
 
 
-app = FastAPI(title="PySprint 10-Day Python & DataFrame Interview Platform")
+app = FastAPI(title="PySprint — 15-Week LeetCode Study Plan & DataFrame Lab")
 
 app.add_middleware(
     CORSMiddleware,
@@ -88,7 +89,7 @@ def _build_df_sample_tables(problem: Dict[str, Any]) -> Optional[Dict[str, Any]]
 ALL_PROBLEMS: List[Dict[str, Any]] = []
 PROBLEMS_BY_ID: Dict[str, Dict[str, Any]] = {}
 
-for p in SPRINT_PROBLEMS + DATAFRAME_PROBLEMS:
+for p in STUDYPLAN_PROBLEMS + SPRINT_PROBLEMS + DATAFRAME_PROBLEMS:
     item = dict(p)
     if item["track"] == "dataframe":
         item["sample_tables"] = _build_df_sample_tables(item)
@@ -140,6 +141,8 @@ def get_curriculum():
         safe_problems.append(cp)
 
     return {
+        "studyplan_meta": STUDYPLAN_META,
+        "weeks": WEEKS_META,
         "days": DAYS_META,
         "df_categories": DF_CATEGORIES,
         "problems": safe_problems,
