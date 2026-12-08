@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PySprint — 10-Day Python &amp; DataFrame Interview Platform</title>
-  <meta name="description" content="10天Python算法与工程面试冲刺平台 + DataFrame(Pandas)高频数据处理专项训练与实时沙盒" />
+  <title>PySprint — 15-Week LeetCode Study Plan &amp; DataFrame Lab</title>
+  <meta name="description" content="15周 LeetCode Study Plan + 10天Python算法冲刺 + DataFrame(Pandas)高频数据处理专项训练与实时沙盒" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="static/styles.css?v=3" />
+  <link rel="stylesheet" href="static/styles.css?v=4" />
 </head>
 <body class="theme-dark">
   <header class="topbar">
@@ -20,12 +20,15 @@
         <span class="brand-mark">py</span>
         <div class="brand-text">
           <span class="brand-name">PySprint</span>
-          <span class="brand-sub">2026 Interview &amp; DataFrame Lab</span>
+          <span class="brand-sub">15-Week Study Plan &amp; DataFrame Lab</span>
         </div>
       </div>
       <nav class="mode-nav" role="tablist" aria-label="Workspace modes">
-        <button id="nav-sprint" class="mode-tab active" data-mode="sprint" role="tab" aria-selected="true">
-          10-Day Python Sprint <span id="badge-sprint" class="tab-count">0/40</span>
+        <button id="nav-studyplan" class="mode-tab active" data-mode="studyplan" role="tab" aria-selected="true">
+          15-Week Study Plan <span id="badge-studyplan" class="tab-count">0/108</span>
+        </button>
+        <button id="nav-sprint" class="mode-tab" data-mode="sprint" role="tab" aria-selected="false">
+          10-Day Sprint <span id="badge-sprint" class="tab-count">0/52</span>
         </button>
         <button id="nav-dataframe" class="mode-tab" data-mode="dataframe" role="tab" aria-selected="false">
           DataFrame Lab <span id="badge-dataframe" class="tab-count">0/22</span>
@@ -37,9 +40,11 @@
     </div>
 
     <div class="topbar-right">
+      <button id="roadmap-btn" class="btn btn-secondary btn-sm" title="查看 15 周学习路线图与 Pre-reqs">路线图 &amp; Pre-reqs</button>
+
       <div class="overall-progress" title="Overall mastery progress">
         <div class="progress-meta">
-          <span id="overall-label">0 / 62 已掌握</span>
+          <span id="overall-label">0 / 182 已掌握</span>
           <span id="overall-pct">0%</span>
         </div>
         <div class="progress-track">
@@ -57,16 +62,17 @@
     </div>
   </header>
 
-  <!-- Main Workspace for Sprint & DataFrame Lab -->
+  <!-- Main Workspace for Study Plan, Sprint & DataFrame Lab -->
   <main id="practice-workspace" class="workspace">
     <aside id="sidebar" class="sidebar">
       <div class="sidebar-controls">
-        <input id="search-input" type="search" class="search-input" placeholder="搜索题目、标签、公司 (如 Apple, LRU)..." />
+        <input id="search-input" type="search" class="search-input" placeholder="搜索题目、标签、Week (如 Graph, Bonus)..." />
         <div class="filter-row">
           <button class="filter-chip active" data-filter="all">全部</button>
           <button class="filter-chip" data-filter="unsolved">未完成</button>
           <button class="filter-chip" data-filter="solved">已完成</button>
           <button class="filter-chip" data-filter="bookmarked">收藏</button>
+          <button id="filter-bonus-chip" class="filter-chip" data-filter="bonus">Bonus</button>
         </div>
       </div>
       <div id="curriculum-list" class="curriculum-list"></div>
@@ -83,9 +89,12 @@
           <div id="prob-subtitle" class="prob-subtitle"></div>
           <div class="prob-meta-row">
             <span id="prob-diff" class="diff-badge">Medium</span>
+            <span id="prob-bonus" class="bonus-badge hidden">Bonus</span>
             <span id="prob-source" class="meta-pill"></span>
             <span id="prob-time" class="meta-pill"></span>
             <span id="prob-status" class="status-pill">未通过</span>
+            <a id="prob-lc-link" class="ext-link-pill hidden" href="#" target="_blank" rel="noopener noreferrer">原题 ↗</a>
+            <a id="prob-video-link" class="ext-link-pill video hidden" href="#" target="_blank" rel="noopener noreferrer">视频讲解 ↗</a>
           </div>
           <div id="prob-tags" class="tags-row"></div>
         </div>
@@ -223,6 +232,30 @@
     </section>
   </main>
 
-  <script src="static/app.js?v=2"></script>
+  <!-- 15-Week Study Plan Roadmap & Pre-reqs Modal -->
+  <div id="roadmap-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="roadmap-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="roadmap-modal-title" class="modal-title">15-Week LeetCode Study Plan · 路线图与前置基础</h2>
+          <p id="roadmap-daily-goal" class="muted small"></p>
+        </div>
+        <button id="roadmap-close-btn" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <section class="roadmap-prereqs">
+          <div class="roadmap-section-title">Pre-reqs 前置准备 &amp; 入门资源</div>
+          <ul id="prereq-list" class="prereq-list"></ul>
+          <div id="prereq-links" class="resource-links-row"></div>
+        </section>
+        <section class="roadmap-weeks-section">
+          <div class="roadmap-section-title">15 周学习进度总览（点击任意 Week 立即跳转练习）</div>
+          <div id="roadmap-weeks-grid" class="roadmap-weeks-grid"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script src="static/app.js?v=3"></script>
 </body>
 </html>

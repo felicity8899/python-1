@@ -36,6 +36,32 @@ class TreeNode:
         self.left = left
         self.right = right
 
+class Node:
+    def __init__(self, val=0, neighbors=None):
+        self.val = val
+        self.neighbors = neighbors if neighbors is not None else []
+
+class NestedInteger:
+    def __init__(self, val=None):
+        if isinstance(val, list):
+            self._int = None
+            self._list = [v if isinstance(v, NestedInteger) else NestedInteger(v) for v in val]
+        elif isinstance(val, int):
+            self._int = val
+            self._list = None
+        else:
+            self._int = None
+            self._list = []
+
+    def isInteger(self) -> bool:
+        return self._int is not None
+
+    def getInteger(self):
+        return self._int
+
+    def getList(self):
+        return self._list if self._list is not None else []
+
 def build_linked_list(arr):
     dummy = ListNode(0)
     cur = dummy
@@ -217,6 +243,8 @@ def main():
         "__name__": "__main__",
         "ListNode": ListNode,
         "TreeNode": TreeNode,
+        "Node": Node,
+        "NestedInteger": NestedInteger,
         "build_linked_list": build_linked_list,
         "linked_list_to_list": linked_list_to_list,
         "build_tree": build_tree,
@@ -433,6 +461,8 @@ def main():
                     expected = tc["expected"]
                     if kind == "unordered_list":
                         ok = normalize_unordered(actual_cmp) == normalize_unordered(expected)
+                    elif kind == "unordered_outer_list":
+                        ok = isinstance(actual_cmp, list) and sorted(actual_cmp) == sorted(expected)
                     elif kind == "approx_float":
                         tol = tc.get("tol", 1e-3)
                         if isinstance(expected, (list, tuple)) and isinstance(actual_cmp, (list, tuple)):

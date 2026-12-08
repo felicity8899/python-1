@@ -1,22 +1,24 @@
-# PySprint — 10-Day Python Interview & DataFrame Mastery Platform
+# PySprint — 15-Week LeetCode Study Plan, Python Sprint & DataFrame Mastery Platform
 
-An interactive local coding practice platform built with FastAPI + Python 3.12 + Pandas 3.1 + NumPy, synthesized from 2025–2026 Reddit (`r/leetcode`, `r/datascience`, `r/dataengineering`) and LeetCode interview trends.
+An interactive local coding practice platform built with FastAPI + Python 3.12 + Pandas 3.1 + NumPy.
 
 ## Features
 
-1. **10-Day Python Interview Sprint (40 High-Frequency Problems)**
-   - **Day 1**: Arrays, Hashing & Dict/Set (`Two Sum`, `Group Anagrams`, `Top K Frequent`, `Longest Consecutive Sequence`)
-   - **Day 2**: Two Pointers & Sliding Window (`Container With Most Water`, `3Sum`, `Longest Substring`, `Minimum Window Substring`)
-   - **Day 3**: Stacks & Expression Parsing (`Valid Parentheses`, `Daily Temperatures`, `Basic Calculator II`, `Min Stack`)
-   - **Day 4**: Intervals & Binary Search (`Merge Intervals`, `Meeting Rooms II`, `Search in Rotated Array`, `Koko Eating Bananas`)
-   - **Day 5**: Linked Lists & Stateful OOP Design (`Reverse Linked List`, `Merge Two Sorted Lists`, `LRU Cache`, `Time Based Key-Value Store`)
-   - **Day 6**: Binary Trees & Recursion (`Level Order`, `Validate BST`, `LCA`, `Serialize & Deserialize Binary Tree`)
-   - **Day 7**: Graphs, Topological Sort & Heaps (`Number of Islands`, `Course Schedule II`, `Kth Largest Element`, `Merge k Sorted Lists`)
-   - **Day 8**: Dynamic Programming & Backtracking (`Maximum Subarray`, `House Robber`, `Coin Change`, `Subsets`)
-   - **Day 9**: Pure-Python Data Engineering & Statistical Coding (`Log Aggregation without Pandas`, `Sliding Window Rate Limiter`, `Multi-Key Sort & Generators`, `Vectorized Bootstrap CI`)
-   - **Day 10**: Mock & Bug-Hunt Review (`Product Except Self`, `Implement Trie`, `Code Review & Debug Mutable Defaults`, `Subarray Sum Equals K`)
+1. **15-Week LeetCode Study Plan (108 Problems: Blind 75 Core + Bonus Weeks 13–15)**
+   - Integrated from Steven Jarmell's 15-Week Study Plan with Pre-reqs checklist, weekly curated video/article resources, LeetCode/LintCode problem links, Bonus tags, and an interactive 15-Week Roadmap modal:
+   - **Week 1–3**: Arrays, Two Pointers, Sliding Window, Intervals & Matrix (`Contains Duplicate`, `Two Sum`, `3Sum`, `Spiral Matrix`, `Sliding Window Max`, etc.)
+   - **Week 4–5**: Linked Lists & Strings (`Merge k Lists`, `Reorder List`, `Sort Colors`, `Palindromic Substrings`, etc.)
+   - **Week 6–8**: Sliding Window, Binary Trees, BST & Trie (`Min Window Substring`, iterative tree traversals, `Encode/Decode Strings`, `Max Path Sum`, `WordDictionary`, `LRU Cache`)
+   - **Week 9–10**: Graphs, Topological Sort, Union-Find & Heaps (`Word Search II`, `Clone Graph`, `Pacific Atlantic`, `Alien Dictionary`, `MedianFinder`)
+   - **Week 11–12**: Dynamic Programming (`House Robber I/II`, `Coin Change`, `LCS`, `Decode Ways`, `LIS O(n log n)`, `Combination Sum IV`)
+   - **Week 13 (Bonus)**: Binary & Bit Manipulation (`Sum of Two Integers`, `Counting Bits`, `Reverse Bits`, `Snowflake Developer-Tester Integration`)
+   - **Week 14 (Bonus)**: Recursion & Backtracking (`Permutations`, `Sudoku Solver`, `Generate Parentheses`, `Flatten Nested List Iterator`)
+   - **Week 15 (Bonus)**: Binary Search Template & Prefix Sums (`First Bad Version`, `Ship Packages`, `Split Array Largest Sum`, `NumArray`, `NumMatrix`)
 
-2. **DataFrame (Pandas) Mastery Lab (22 Hands-On Challenges + 7 Live Cookbook Recipes)**
+2. **Python Interview Sprint (Days 1–12, 52 High-Frequency Problems)**
+   - Includes pure-Python Data Engineering & Statistical Coding (Day 9), Bug-Hunt Code Review (Day 10), and Classic Warm-Up & Medium Core (Days 11–12).
+
+3. **DataFrame (Pandas) Mastery Lab (22 Hands-On Challenges + 7 Live Cookbook Recipes)**
    - Boolean masking, `.loc`/`.iloc`, `.query()`, Anti-join (`~isin`), vectorized `np.where` / `np.select`
    - Group-wise median imputation, CDC deduplication (`keep='last'`), modern method chaining (no `inplace=True`), memory downcasting & `category` dtype
    - Vectorized `.str` regex extraction/matching & `.dt` temporal features
